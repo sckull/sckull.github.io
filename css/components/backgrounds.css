@@ -1,0 +1,20 @@
+@keyframes bgOcean{ 0%{ transform:translate(0,0) scale(1) } 25%{ transform:translate(-18px,-10px) scale(1.01) } 50%{ transform:translate(-34px,0) scale(1) } 75%{ transform:translate(-18px,10px) scale(1.01) } 100%{ transform:translate(0,0) scale(1) } }
+/* WebGL dot-warp background - dark mode uses a permanent 35% opacity. */
+.bg-webgl{ position:fixed; inset:0; z-index:-2; pointer-events:none; overflow:hidden; opacity:var(--bg-webgl-opacity, 0.45); transition:opacity 1.2s ease-in-out; }
+.bg-webgl canvas{ width:100%; height:100%; display:block; }
+
+/* Keep the canvas box stable while mobile browser controls slide in and out. */
+@supports (height:100lvh){
+  @media (hover:none) and (pointer:coarse){
+    .bg-webgl{bottom:auto;height:100lvh;}
+  }
+}
+
+:is([data-theme="mono"],[data-color-scheme="dark"]) .bg-webgl{
+  opacity:.18;
+}
+
+[data-paper-shader] canvas{ contain:strict; }
+
+/* Override every theme immediately; hidden backgrounds do no animation work. */
+[data-webgl="hidden"] .bg-webgl{visibility:hidden; opacity:0; transition:none}

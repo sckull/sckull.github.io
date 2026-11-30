@@ -1,0 +1,148 @@
+/* !important is fighting Chroma's own per-post generated markup specificity, not undisciplined
+   cascade overuse. A rule that's instead site-wide design-system enforcement (like the one
+   below, forcing sharp corners everywhere) is noted at the rule itself. */
+/* Sharp corners everywhere, matching the reference design's square look instead of rounded cards. */
+.post-card, .article, .card, .toc-sidebar, .author-box, .post-nav-card, .mini-card{ border-radius:0 !important; }
+.article-header img{ border-radius:0; }
+/* Borderless code blocks, with the outer wrapper providing rounded corners. */
+/* Single owner for plain code-block frames and typography. */
+.article-content pre{ padding:0 !important; background:var(--code-bg) !important; border:0; border-radius:2px; overflow:auto; font-size:13px; font-family:var(--mono); line-height:1.55; }
+/* Keep horizontal scrolling available on touch. Reserve scrollbar space and reveal
+   the thumb on hover or keyboard focus when a hover-capable input is available. */
+@media (any-hover:none){
+  .article-content :is(pre,.lntable,.codetab__links){scrollbar-width:none;}
+  .article-content :is(pre,.lntable,.codetab__links)::-webkit-scrollbar{display:none;}
+}
+@media (any-hover:hover){
+  .article-content :is(pre,.lntable,.codetab__links){scrollbar-width:thin;scrollbar-color:transparent transparent;}
+  .article-content :is(pre,.lntable,.codetab__links)::-webkit-scrollbar{height:6px;}
+  .article-content :is(pre,.lntable,.codetab__links)::-webkit-scrollbar-track,
+  .article-content :is(pre,.lntable,.codetab__links)::-webkit-scrollbar-thumb{background:transparent;}
+  .article-content :is(.codeblock,.codetab):is(:hover,:focus-within) :is(pre,.lntable,.codetab__links),
+  .article-content :is(pre,.lntable,.codetab__links):is(:hover,:focus-visible){scrollbar-color:var(--border-soft) transparent;}
+  .article-content :is(.codeblock,.codetab):is(:hover,:focus-within) :is(pre,.lntable,.codetab__links)::-webkit-scrollbar-thumb,
+  .article-content :is(pre,.lntable,.codetab__links):is(:hover,:focus-visible)::-webkit-scrollbar-thumb{background:var(--border-soft);}
+}
+/* Right padding well past the left/top/bottom 10-12px: overflow:auto containers clip their
+   OWN padding at the scroll boundary (a cross-browser quirk), so a matching 12px here would
+   leave the last character flush against the edge once a wide line is scrolled all the way
+   right. Padding on this inner scrolled element isn't clipped that way, so it reads as real
+   breathing room past the end of the line. */
+.article-content pre code{ padding:10px 64px 10px 12px !important; display:block; font-family:var(--mono); font-size:13px; color:var(--syntax-text); }
+.article-content .highlight{ border-radius:0 !important; background:transparent !important; }
+/* .chroma sits directly on the <pre> for an untitled/bare block (no .codeblock/.codetab
+   wrapper around it), so IT is the box that needs the visible background - and its two-class
+   specificity (0,2,0) already beats .article-content pre's (0,1,1) regardless of source
+   order, so this is the rule that actually wins there. Inside a wrapper that supplies its
+   own background (.codeblock__body .chroma, .codetab__content .chroma), a more specific
+   selector overrides this back to transparent so the wrapper's background shows through
+   instead of double-painting. */
+.article-content .chroma:where(:not(.inline-code-syntax)){ background:var(--code-bg) !important; }
+/* Remove extra left padding as requested */
+.article-content .highlight pre{ padding-left:0 !important; }
+.article-content div.highlight{ margin:16px 0; }
+/* Copy button for chroma (our JS) */
+.article-content pre button{ background:var(--background) !important; color:var(--foreground) !important; border:1px solid var(--border) !important; opacity:0.9 !important; border-radius:0 !important; }
+.article-content pre button:hover{ background:var(--foreground) !important; color:var(--background) !important; }
+
+/* Language colors removed - syntax highlighting per language handled via Chroma */
+
+/* Semantic syntax palette: matching roles across light and mono themes. */
+:root,:is([data-theme="light"],[data-color-scheme="light"]){
+  --syntax-text:#25292e;--syntax-keyword:#972261;--syntax-string:#1e612a;
+  --syntax-function:#6739a2;--syntax-number:#8a4107;--syntax-variable:#1d5d93;
+  --syntax-tag:#055650;--syntax-type:#2352a3;--syntax-operator:#7b4506;--syntax-escape:#972261;
+  --syntax-comment:#50564e;--syntax-gutter:#50564e;--syntax-line:#ded4bd;
+  --syntax-added:#1e612a;--syntax-added-bg:#e0eadb;--syntax-deleted:#9b2a45;--syntax-deleted-bg:#f2dfdc;
+}
+:is([data-theme="mono"],[data-color-scheme="dark"]){
+  --syntax-text:#e1e5ee;--syntax-keyword:#f989ba;--syntax-string:#a6db7a;
+  --syntax-function:#caabfb;--syntax-number:#f9c287;--syntax-variable:#8dc9f9;
+  --syntax-tag:#5ed6c6;--syntax-type:#aabcfb;--syntax-operator:#f8ca77;--syntax-escape:#f9c287;
+  --syntax-comment:#9ca6b6;--syntax-gutter:#9ca6b6;--syntax-line:#292f36;
+  --syntax-added:#a6db7a;--syntax-added-bg:#193123;--syntax-deleted:#faa8b2;--syntax-deleted-bg:#3d2228;
+}
+.chroma{color:var(--syntax-text)}
+.chroma :is(.k,.kc,.kd,.kn,.kp,.kr){color:var(--syntax-keyword)}
+.chroma :is(.n,.nx,.p){color:var(--syntax-text)}
+.chroma .nt{color:var(--syntax-tag)}
+.chroma :is(.kt,.nc,.nn){color:var(--syntax-type)}
+.chroma :is(.o,.ow){color:var(--syntax-operator)}
+.chroma :is(.na,.nv,.vc,.vg,.vi,.vm,.no,.ni){color:var(--syntax-variable)}
+.chroma :is(.nd,.nf,.fm,.nb,.bp){color:var(--syntax-function)}
+.chroma :is(.s,.sa,.sb,.sc,.dl,.sd,.s2,.sh,.sx,.sr,.s1,.ss){color:var(--syntax-string)}
+.chroma :is(.si,.se){color:var(--syntax-escape)}
+.chroma :is(.m,.mb,.mf,.mh,.mi,.il,.mo){color:var(--syntax-number)}
+.chroma :is(.c,.ch,.cm,.c1,.cs,.cp,.cpf){color:var(--syntax-comment)}
+.chroma .nl{color:var(--syntax-keyword);font-weight:600}
+.chroma .gd,.chroma .err{color:var(--syntax-deleted);background:var(--syntax-deleted-bg)}
+.chroma .gi{color:var(--syntax-added);background:var(--syntax-added-bg)}
+.chroma .ge{font-style:italic;color:var(--syntax-text)}
+.chroma .gs,.chroma .gh,.chroma .gu{font-weight:600;color:var(--syntax-text)}
+.article-content .inline-code-path{color:var(--syntax-variable)}
+.article-content .inline-code-flag{color:var(--syntax-function)}
+/* Full-width emphasis for the render hook's {hl-lines="..."} attribute. */
+.chroma .hl{display:block;margin:0 -12px;padding:0 12px;background:var(--syntax-line)}
+/* Code blocks share a subtle surface, with 2px corners on the outer wrapper. var(--code-bg), not
+   --secondary - --secondary equals --background exactly in light.css, so that background was
+   indistinguishable from the page itself, only the border showed. --code-bg is what
+   codes/code's own .codetab background already uses, and stays visibly distinct in both themes. */
+.article-content div.highlight{ background:transparent !important; border:none !important; }
+/* Chroma's copy button lives in a wrapper fixed to the code block's frame, not the
+   scrolling content inside it. */
+.code-copy-wrap{ position:relative; margin:16px 0; }
+.code-copy-wrap pre{ margin:0 !important; }
+:is(.code-copy-wrap,.codeblock,.highlight) .copy{ display:flex; gap:0.25rem; flex-direction:row; position:absolute; inset-block-start:calc(1.5px + 0.4rem); inset-inline-end:calc(1.5px + 0.5rem); z-index:5; }
+:is(.code-copy-wrap,.codeblock,.highlight) .copy button{ position:relative; align-self:flex-end; margin:0; padding:0; border:none; border-radius:0; z-index:1; cursor:pointer; width:2rem; height:2rem; background:var(--secondary, var(--code-bg)); opacity:0.75; transition:opacity 0.2s; }
+:is(.code-copy-wrap,.codeblock,.highlight) .copy button div{ position:absolute; inset:0; border-radius:inherit; background:#58656d; opacity:0; transition:opacity 0.2s; }
+:is(.code-copy-wrap,.codeblock,.highlight) .copy button::after{ content:''; position:absolute; inset:0; background-color:#58656d; -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75'%3E%3Cpath d='M3 19a2 2 0 0 1-1-2V2a2 2 0 0 1 1-1h13a2 2 0 0 1 2 1'/%3E%3Crect x='6' y='5' width='16' height='18' rx='1.5' ry='1.5'/%3E%3C/svg%3E"); -webkit-mask-repeat:no-repeat; mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75'%3E%3Cpath d='M3 19a2 2 0 0 1-1-2V2a2 2 0 0 1 1-1h13a2 2 0 0 1 2 1'/%3E%3Crect x='6' y='5' width='16' height='18' rx='1.5' ry='1.5'/%3E%3C/svg%3E"); mask-repeat:no-repeat; margin:0.475rem; line-height:0; }
+:is(.code-copy-wrap,.codeblock,.highlight) .copy button:hover{ opacity:1; }
+:is(.code-copy-wrap,.codeblock,.highlight) .copy .feedback{ --tooltip-arrow-size:0.35rem; --tooltip-bg:var(--category-pill-bg); color:var(--foreground); pointer-events:none; user-select:none; position:relative; align-self:center; background-color:var(--tooltip-bg); z-index:99; padding:0.125rem 0.75rem; border-radius:0.2rem; margin-inline-end:var(--tooltip-arrow-size); opacity:0; transform:translate3d(0,0.25rem,0); transition:opacity 0.2s, transform 0.2s; font-size:12px; font-family:var(--mono); }
+:is(.code-copy-wrap,.codeblock,.highlight) .copy .feedback::after{ content:''; position:absolute; top:calc(50% - var(--tooltip-arrow-size)); inset-inline-end:calc(-2 * (var(--tooltip-arrow-size) - 0.5px)); border:var(--tooltip-arrow-size) solid transparent; border-inline-start-color:var(--tooltip-bg); }
+:is(.code-copy-wrap,.codeblock,.highlight) .copy .feedback.show{ opacity:1; transform:translate3d(0,0,0); }
+@media (hover: hover){ :is(.code-copy-wrap,.codeblock,.highlight) .copy button{ opacity:0; } :is(.code-copy-wrap,.codeblock,.highlight):hover .copy button:not(:hover), :is(.code-copy-wrap,.codeblock,.highlight):focus-within .copy button:not(:hover), :is(.code-copy-wrap,.codeblock,.highlight) .copy .feedback.show ~ button:not(:hover){ opacity:0.75; } }
+div.highlight .code-copy-wrap{ margin:0; }
+/* Shortcode-rendered code blocks use that same frame, with the copy button positioned
+   relative to their own container. */
+.codeblock{ position:relative; }
+.codeblock > .copy{ inset-block-start:2px; inset-inline-end:4px; }
+.codeblock > .copy button{ width:24px; height:24px; background:transparent; }
+.codeblock > .copy button::after{ margin:5px; }
+.article-content .codeblock :is(.lntable,.lntd){ border:0 !important; }
+.highlight{ position:relative; }
+/* Each hidden run expands inside the code surface, keeping surrounding context in place. */
+.code-output__lines{padding-block:8px;}
+.article-content .code-output__lines pre code{padding-block:0 !important;}
+.code-output__full[hidden]{display:none;}
+.code-output__toggle{padding:4px 12px;min-height:28px;cursor:pointer;color:var(--muted-foreground);background:var(--code-bg);font:12px/1.6 var(--mono);}
+.code-output__toggle:hover{color:var(--link-hover);}
+.code-output__toggle:focus-visible{outline:2px solid var(--foreground);outline-offset:-2px;}
+.code-output__toggle::marker{font-size:11px;}
+.code-output__expanded-label{display:none;}
+.code-output__fold[open] > summary .code-output__collapsed-label{display:none;}
+.code-output__fold[open] > summary .code-output__expanded-label{display:inline;}
+@media(max-width:768px){.code-output__toggle{min-height:40px;}}
+/* Chroma's inline/table line-number gutter styling. */
+.chroma .ln, .chroma .lnt{ color:var(--syntax-gutter); user-select:none; -webkit-user-select:none; display:inline-block; min-width:2.2ch; text-align:right; padding-right:0.9ch; margin-right:0.9ch; border-right:1.5px solid var(--border-soft); font-size:12px; line-height:1.55; }
+/* Keep the gutter width and paint the separator once for the entire code pane. */
+.chroma .has-line-number-divider{position:relative;}
+.chroma .has-line-number-divider .ln{border-right-color:transparent;}
+.chroma .has-line-number-divider::after{
+  content:"";
+  position:absolute;
+  inset-block:10px;
+  inset-inline-start:var(--line-number-divider-x);
+  width:var(--line-number-divider-width);
+  background:var(--border-soft);
+  pointer-events:none;
+}
+.code-output__lines .has-line-number-divider::after{inset-block:0;}
+
+/* Table linenos keep their existing borderless highlight/pre containers. */
+.highlight:has(.lntable){ background:color-mix(in oklab, var(--secondary) 25%, transparent) !important; border-radius:0; overflow:hidden; }
+.highlight:has(.lntable) pre{ border:none !important; background:transparent !important; margin:0 !important; }
+.highlight:has(.lntable) .chroma{ background:transparent !important; }
+.highlight:has(.lntable) .lntable{ margin:0; border-spacing:0; width:100%; }
+.highlight:has(.lntable) .lntd:first-child{ background:transparent; border-right:1.5px solid var(--border-soft); }
+.highlight:has(.lntable) .lntd:last-child{ width:100%; }
+.highlight:has(.lntable) .lnt{ border-right:none; margin-right:0; display:block; padding:0 0.9ch; }
